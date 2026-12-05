@@ -84,3 +84,12 @@ python tools/make_images.py <Noto Sans CJK の .ttc があるフォルダ>
 ```
 
 `.ttc` は日本語・中国語・韓国語の字形を 1 ファイルに持つので、スクリプトは日本語版（index=0）を明示して選ぶ。
+
+## コードの根拠（規格・資料）
+
+コードの各所が依っている規格・表・資料。`` の中はその根拠を使う宣言。
+
+### `index.html`
+
+- `function cie94(r,s,p){`：CIE94（r が基準）
+- `function ciede2000(r,s,k){`：CIEDE2000（CIE 142-2001）

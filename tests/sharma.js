@@ -1,10 +1,3 @@
-// CIEDE2000 の公式テストデータ（34 組）
-// 出典: G. Sharma, W. Wu, E. N. Dalal, "The CIEDE2000 color-difference formula:
-//       Implementation notes, supplementary test data, and mathematical observations",
-//       Color Research & Application 30(1), 21-30 (2005), Table 1
-//       https://hajim.rochester.edu/ece/sites/gsharma/ciede2000/
-// 各行: [L*a*b* 1, L*a*b* 2, ΔE00（kL = kC = kH = 1、小数 4 桁）]
-// 値は colour-science 0.4.7 の delta_E_CIE2000 で 34 組すべて 4 桁一致を確認済み
 module.exports = [
   [[50.0000, 2.6772, -79.7751], [50.0000, 0.0000, -82.7485], 2.0425],
   [[50.0000, 3.1571, -77.2803], [50.0000, 0.0000, -82.7485], 2.8615],

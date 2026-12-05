@@ -1,17 +1,11 @@
-# アイコン（icons/*.png）と SNS 共有用画像（og.png）を作り直す
-#
-# 文字は画像に焼き込むので、日本語フォントは Noto Sans CJK JP を使う。
-# .ttc は日本語・中国語・韓国語の字形を1ファイルに持つため、index=0（JP）を明示して選ぶ。
-# 実行: python tools/make_images.py [Noto Sans CJK のフォルダ]
-#   既定は /usr/share/fonts/opentype/noto（Windows なら NotoSansCJK-*.ttc を置いたフォルダを指定）
 import math, pathlib, sys
 from PIL import Image, ImageDraw, ImageFont
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 FONT_DIR = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/fonts/opentype/noto")
-SS = 4  # 縮小前の倍率（アンチエイリアス用）
+SS = 4
 
-ACCENT = (29, 92, 150)  # #1d5c96（QC Workbench の計算ツール共通のアクセント色）
+ACCENT = (29, 92, 150)
 TP, PP, TT = (76, 196, 162), (239, 169, 62), (234, 111, 166)
 
 
@@ -44,7 +38,7 @@ def dashed_ellipse(d, box, color, w, n=40):
 def motif(d, ox, oy, s, line_w, with_axes=True, bg=None, dot=0.055, head=2.6, show_total=True,
           pts=((0.42, 0.60), (0.60, 0.44), (0.74, 0.24)), ell=(0.40, 0.46, 0.40, 0.30)):
     """a*b* 平面の図：許容範囲の楕円、A → B → C の矢印。s は 1 辺の長さ"""
-    c, p, x = [(ox + s * u, oy + s * v) for u, v in pts]   # 試料 A・B・C
+    c, p, x = [(ox + s * u, oy + s * v) for u, v in pts]
     r = s * dot
     if with_axes:
         d.line([(ox + s * 0.08, c[1]), (ox + s * 0.92, c[1])], fill=(255, 255, 255, 90), width=max(2, line_w // 2))
@@ -52,7 +46,6 @@ def motif(d, ox, oy, s, line_w, with_axes=True, bg=None, dot=0.055, head=2.6, sh
     dashed_ellipse(d, (c[0] - s * ell[0], c[1] - s * ell[1], c[0] + s * ell[2], c[1] + s * ell[3]), (255, 255, 255, 170), max(2, line_w // 2))
 
     def seg(a, b, col, w, hd):
-        # 点の縁から縁まで（矢じりの先は相手の点の縁に当てる）
         L = math.dist(a, b); ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L
         gap = r + w * 0.6
         arrow(d, (a[0] + ux * gap, a[1] + uy * gap), (b[0] - ux * gap, b[1] - uy * gap), col, w, hd)
@@ -83,7 +76,7 @@ def icon(size, maskable=False, apple=False):
 def og():
     W, H = 1200 * 2, 630 * 2
     im = Image.new("RGB", (W, H))
-    top, bot = (28, 91, 149), (25, 80, 131)  # 他の計算ツールの og.png と同じグラデーション
+    top, bot = (28, 91, 149), (25, 80, 131)
     for yy in range(H):
         t = yy / H
         ImageDraw.Draw(im).line([(0, yy), (W, yy)], fill=tuple(round(top[i] + (bot[i] - top[i]) * t) for i in range(3)))
@@ -106,7 +99,6 @@ def og():
             d.text((x + 22 * k, y + 8 * k), t, font=pill, fill=(255, 255, 255))
             x += w + 14 * k
         y += 64 * k
-    # 右側の図
     s = 430 * k
     c, p, x = motif(d, 735 * k, 110 * k, s, 7 * k, bg=top)
     lab = font("Bold", 24 * k)

@@ -1,7 +1,3 @@
-// 色差の計算を照合するテスト
-//   node tests/test.js            # 不一致があれば終了コード 1
-//   python tests/make_reference.py  # 参照値 tests/reference.json を作り直す（colour-science が必要）
-// 計算部分は index.html の /*MATH-START*/ ～ /*MATH-END*/ を切り出して実行する
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
@@ -23,8 +19,6 @@ const check = (group, ok, msg) => {
   if (!ok) fails.push(`[${group}] ${msg}`);
 };
 
-// ---------- 1. CIEDE2000：Sharma らの公式テストデータ 34 組 ----------
-// 公表値は小数 4 桁なので、丸めの幅（±0.00005）以内なら一致とする。基準と試料を入れ替えても同じ値になることも確かめる
 const sharma = require('./sharma.js');
 sharma.forEach(([a, b, exp], i) => {
   for (const [r, s, dir] of [[a, b, '1→2'], [b, a, '2→1']]) {
@@ -33,7 +27,6 @@ sharma.forEach(([a, b, exp], i) => {
   }
 });
 
-// ---------- 2. colour-science との照合（乱数 300 組 × 7 式） ----------
 const ref = JSON.parse(fs.readFileSync(path.join(__dirname, 'reference.json'), 'utf8'));
 const calc = {
   de76:         (r, s) => cie76(r, s).dE,
@@ -57,19 +50,14 @@ for (const [key, f] of Object.entries(calc)) {
   maxDiff[key] = worst;
 }
 
-// ---------- 3. フロップインデックス（手計算の値） ----------
-// FI = 2.69 × (118.2 − 30.5)^1.11 / 58.1^0.86 = 11.73
 check('FI', flopIndex(118.2, 58.1, 30.5).toFixed(2) === '11.73', `FI = ${flopIndex(118.2, 58.1, 30.5)}`);
 check('FI', Number.isNaN(flopIndex(118.2, 0, 30.5)), 'L*45° = 0 のときは NaN');
 check('FI', flopIndex(30.5, 58.1, 118.2) < 0, 'L*15° < L*110° のときは負');
 
-// ---------- 4. 中間色：指定した比になっているか（乱数 500 組 × 4 式 × 比 3 種） ----------
 let seed = 12345;
 const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const lab = () => [rand() * 100, rand() * 200 - 100, rand() * 200 - 100];
 const opt = { p94: 'graphic', cmc: { l: 2, c: 1 }, k: K1 };
-// CMC は色相角 164°・345° で T が、L* = 16 で SL が不連続に変わるため、比がその点で飛び、指定の比ちょうどの点が
-// ないことがある。そのときは二分法が飛びの位置に収束するので、前後の比が指定の比をはさんでいれば正しく求まったとみなす
 const ratio = (A, B, s, f) => {
   const M = A.map((v, k) => v + s * (B[k] - v));
   const dA = deltaE(f, M, A, opt).dE, dB = deltaE(f, M, B, opt).dE;
@@ -93,7 +81,6 @@ for (let i = 0; i < 500; i++) {
   }
 }
 
-// ---------- 結果 ----------
 console.log(Object.entries(counts).map(([k, v]) => `${k}:${v}`).join('  '));
 console.log(`colour-science（${ref.generator}）との最大差: ` +
   Object.entries(maxDiff).map(([k, v]) => `${k} ${v.toExponential(1)}`).join(', '));

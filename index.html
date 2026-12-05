@@ -27,8 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
 <script>
-  // 保存したテーマ（auto / light / dark）を描画前に当てる。キーは QC Workbench の全ツールで共通（旧キーの値も読む）
-  try { const t = localStorage.getItem("qc-workbench-theme") ?? localStorage.getItem("deltae-calc-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) { /* 保存できない環境 */ }
+  try { const t = localStorage.getItem("qc-workbench-theme") ?? localStorage.getItem("deltae-calc-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) { }
 </script>
 <style>
 /* レイアウト: 上部ヘッダー（QC Workbench 共通の見出し＋タブ）→ 計算条件 → タブごとの入力・判定・図 */
@@ -419,7 +418,6 @@ details summary{cursor:pointer;font-weight:700}
 <script>
 /*MATH-START*/
 const RAD=Math.PI/180;
-// ΔH* に符号を付ける（基準→試料で色相角が増える向きを＋）
 function signedDH(r,s,da,db,dC){
   const h2=Math.max(0,da*da+db*db-dC*dC);
   return ((r[1]*s[2]-r[2]*s[1])>=0?1:-1)*Math.sqrt(h2);
@@ -430,13 +428,11 @@ function cie76(r,s){
   const dH=signedDH(r,s,da,db,dC);
   return {dE:Math.hypot(dL,da,db), tL:dL, tC:dC, tH:dH, dL, da, db, dC, dH};
 }
-// CIE94（r が基準）
 function cie94(r,s,p){
   const b=cie76(r,s), C1=Math.hypot(r[1],r[2]);
   const tL=b.dL/p.kL, tC=b.dC/(1+p.K1*C1), tH=b.dH/(1+p.K2*C1);
   return {...b, dE:Math.sqrt(tL*tL+tC*tC+tH*tH), tL, tC, tH};
 }
-// CMC(l:c)（r が基準）
 function cmc(r,s,p){
   const b=cie76(r,s), L1=r[0], C1=Math.hypot(r[1],r[2]);
   const h1=(Math.atan2(r[2],r[1])/RAD+360)%360;
@@ -448,7 +444,6 @@ function cmc(r,s,p){
   const tL=b.dL/(p.l*SL), tC=b.dC/(p.c*SC), tH=b.dH/SH;
   return {...b, dE:Math.sqrt(tL*tL+tC*tC+tH*tH), tL, tC, tH};
 }
-// CIEDE2000（CIE 142-2001）
 function ciede2000(r,s,k){
   const [L1,a1,b1]=r, [L2,a2,b2]=s, base=cie76(r,s);
   const C1=Math.hypot(a1,b1), C2=Math.hypot(a2,b2);
@@ -483,13 +478,11 @@ function deltaE(f,r,s,o){
   if(f==='de00') return ciede2000(r,s,o.k);
   return cie76(r,s);
 }
-// フロップインデックス（X-Rite 定義）。L*15° < L*110° のときは符号を保って計算する
 function flopIndex(L15,L45,L110){
   if(!(L45>0)) return NaN;
   const d=L15-L110;
   return 2.69*Math.sign(d)*Math.pow(Math.abs(d),1.11)/Math.pow(L45,0.86);
 }
-// 中間色：A と B を結ぶ線上で、ΔE(M→A) / (ΔE(M→A)+ΔE(M→B)) = t となる M を二分法で求める（M を基準に計算）
 function midPoint(A,B,t,f,o){
   const lerp=s=>A.map((v,k)=>v+s*(B[k]-v));
   if(f==='de76'||Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2])<1e-12) return {M:lerp(t),s:t};
@@ -505,7 +498,6 @@ function midPoint(A,B,t,f,o){
 }
 /*MATH-END*/
 
-// L*a*b*（D65）→ sRGB（表示の目安）
 function lab2rgb(L,a,b){
   const fy=(L+16)/116, fx=fy+a/500, fz=fy-b/200, e=216/24389, kk=24389/27;
   const inv=t=>{const t3=t*t*t; return t3>e?t3:(116*t-16)/kk;};
@@ -516,17 +508,14 @@ function lab2rgb(L,a,b){
 const rgbCss=l=>`rgb(${lab2rgb(...l)})`;
 const inkOn=l=>l[0]>55?'#111':'#f4f4f4';
 
-// ---------- 定数 ----------
 const LET='ABCDEF', NMIN=2, NMAX=6;
 const ANGLES=['15°','25°','45°','75°','110°'];
 const FNAME={de76:'CIE76',de94:'CIE94',cmc:'CMC',de00:'CIEDE2000'};
 const STEPC=['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)'];
 const CUMC=['var(--q1)','var(--q2)','var(--q3)','var(--q4)'];
 const MCOL='var(--q1)';
-// 試料の色：A は文字色、それ以外は「その試料へ入る段」の色
 const sCol=s=>s===0?'var(--ink)':STEPC[s-1];
 
-// 判定する組み合わせ：各段（i → i+1）と累積（A → k、k ≥ 2）
 function pairsOf(n){
   const P=[];
   for(let i=0;i<n-1;i++) P.push({id:`${i}-${i+1}`,a:i,b:i+1,kind:'step',c:STEPC[i]});
@@ -536,7 +525,6 @@ function pairsOf(n){
 }
 const finalId=n=>`0-${n-1}`;
 
-// ---------- 状態 ----------
 const SILVER=[
   [[118.2,-0.6,1.2],[117.4,-0.5,1.5],[115.9,-0.4,1.9]],
   [[96.4,-0.5,0.9],[95.9,-0.5,1.1],[95.1,-0.4,1.3]],
@@ -575,8 +563,6 @@ const opts=()=>({p94:S.p94,k:S.k,cmc:S.cmc});
 let toastTimer=0;
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>{t.hidden=true;},2600); }
 
-// ---------- 入力表（累積・中間色で共通） ----------
-// 列グループ：abs＝試料 s の L*a*b*、diff＝試料 i+1 − 試料 i の ΔL*Δa*Δb*
 function groupsFor(mode,n,anchor){
   if(mode==='all') return [...Array(n)].map((_,s)=>({t:'abs',s}));
   const g=mode==='anchor'?[{t:'abs',s:anchor}]:[];
@@ -584,16 +570,15 @@ function groupsFor(mode,n,anchor){
   return g;
 }
 function getVal(row,g,c){ return g.t==='abs'?row[g.s][c]:row[g.i+1][c]-row[g.i][c]; }
-// 内部では全試料の座標を持ち、入力された値に合わせて座標を動かす
 function setVal(row,g,c,v,mode,anchor){
   if(g.t==='abs'){
     if(mode==='all') row[g.s][c]=v;
-    else { const d=v-row[g.s][c]; row.forEach(p=>{p[c]+=d;}); }   // 差を保ったまま全体を平行移動
+    else { const d=v-row[g.s][c]; row.forEach(p=>{p[c]+=d;}); }
     return;
   }
   const d=v-(row[g.i+1][c]-row[g.i][c]), a=mode==='anchor'?anchor:0;
-  if(a<=g.i){ for(let s=g.i+1;s<row.length;s++) row[s][c]+=d; }  // 絶対値の試料より後ろを動かす
-  else { for(let s=0;s<=g.i;s++) row[s][c]-=d; }                  // 絶対値の試料より前を動かす
+  if(a<=g.i){ for(let s=g.i+1;s<row.length;s++) row[s][c]+=d; }
+  else { for(let s=0;s<=g.i;s++) row[s][c]-=d; }
 }
 function ctx(key){
   return key==='acc'?{pts:accSt().pts,n:S.acc.n,mode:S.acc.mode,anchor:S.acc.anchor,st:accSt()}
@@ -655,7 +640,6 @@ function onCell(el){
   (key==='acc'?$('accSample'):$('midSample')).textContent='';
 }
 document.addEventListener('input',e=>{ const el=e.target; if(el.classList&&el.classList.contains('cell')&&el.dataset.k){ onCell(el); update(); } });
-// Excel からの範囲貼り付け
 document.addEventListener('paste',e=>{
   const el=e.target;
   if(!el.classList||!el.classList.contains('cell')||!el.dataset.k) return;
@@ -671,7 +655,6 @@ document.addEventListener('paste',e=>{
   update();
 });
 
-// 試料数の変更：増やすときは最後の試料を複製（差 0）、許容差は直前の組の値を引き継ぐ
 function ensureTol(){
   const P=pairsOf(S.acc.n);
   ['single','multi'].forEach(g=>{
@@ -692,8 +675,6 @@ function setN(n){
   ensureTol();
 }
 
-// ---------- 計算 ----------
-// 累積：差のみのときは A を原点にした相対座標で扱う
 function accPoints(i){
   const row=accSt().pts[i];
   if(accHasAbs()) return row.map(p=>p.slice());
@@ -722,9 +703,7 @@ function computeMid(){
   });
 }
 
-// ---------- 図の部品 ----------
 function niceStep(span,n){ const raw=span/n, p=Math.pow(10,Math.floor(Math.log10(raw))), m=raw/p; return (m<1.5?1:m<3?2:m<7?5:10)*p; }
-// 基準 ref の L* を固定した断面で ΔE = tol となる境界
 function contour(ref,tol){
   const f=effFormula(), o=opts(), pts=[];
   for(let k=0;k<72;k++){
@@ -737,7 +716,6 @@ function contour(ref,tol){
   }
   return pts;
 }
-// a*b* 平面：点（試料）、矢印、許容範囲の境界
 function drawAb(el,points,arrows,contours,rel){
   const cs=contours.map(c=>({...c,poly:contour(c.center,c.tol)}));
   const xs=[...points.map(p=>p.lab[1]),...cs.flatMap(c=>c.poly.map(q=>q[0]))], ys=[...points.map(p=>p.lab[2]),...cs.flatMap(c=>c.poly.map(q=>q[1]))];
@@ -760,7 +738,6 @@ function drawAb(el,points,arrows,contours,rel){
     g+=`<line x1="${p0[0]+ux*R}" y1="${p0[1]+uy*R}" x2="${p1[0]-ux*(R+2)}" y2="${p1[1]-uy*(R+2)}" stroke="${a.c}" stroke-width="${a.dash?1.8:2.4}" ${a.dash?'stroke-dasharray="6 4"':''} marker-end="url(#${el.id}-ar${i})"/>`;
   });
   points.forEach(p=>{ g+=`<circle cx="${X(p.lab[1])}" cy="${Y(p.lab[2])}" r="${R}" fill="${rel?p.c:rgbCss(p.lab)}" stroke="var(--ink)" stroke-width="1.5"/>`; });
-  // ラベルは点の右側。縦に 15px 以上離し、ずらしたものは引き出し線でつなぐ
   const lb=points.map(p=>({p,x:X(p.lab[1]),y:Y(p.lab[2])})).sort((a,b)=>a.y-b.y);
   lb.forEach((o,k)=>{ o.ly=o.y+4; if(k&&o.ly-lb[k-1].ly<15) o.ly=lb[k-1].ly+15; });
   const right=Math.max(...lb.map(o=>o.x));
@@ -771,7 +748,6 @@ function drawAb(el,points,arrows,contours,rel){
   });
   el.innerHTML=g;
 }
-// L* の比較：縦の帯に各試料の L* を刻む
 function drawL(el,items,rel){
   const m=34, iw=292, Ls=items.map(o=>o.L), l0=Math.min(...Ls), l1=Math.max(...Ls), sp=Math.max(l1-l0,1)*1.4, lc=(l0+l1)/2;
   const Y=v=>m+iw-(v-(lc-sp/2))/sp*iw;
@@ -784,7 +760,6 @@ function drawL(el,items,rel){
   });
   el.innerHTML=h;
 }
-// 数直線上の FI
 function drawFiLine(items){
   const W=360,H=132,ml=16,mr=16;
   let lo=Math.min(...items.map(o=>o.v)), hi=Math.max(...items.map(o=>o.v)); const span=Math.max(hi-lo,2)*1.5, mid=(lo+hi)/2;
@@ -805,7 +780,6 @@ function angTabs(el,R){
 }
 const legend=items=>items.map(o=>`<span style="--c:${o.c}"><i${o.dash?' class="dash"':''}></i>${o.name}</span>`).join('');
 
-// ---------- 描画：累積 ----------
 function renderAccSummary(R,FI){
   const ng=[];
   R.forEach(a=>a.res.forEach(r=>{ if(r.ng) ng.push(`<div><b style="color:${r.p.c}">${r.p.name}</b>${R.length>1?' '+esc(a.ang):''}：ΔE <span class="num">${f2(r.dE)}</span> &gt; <span class="num">${f2(r.tol)}</span></div>`); }));
@@ -885,7 +859,6 @@ function renderAccDetail(R){
   drawL($('accL'),lab.map((l,s)=>({L:l[0],name:LET[s],c:sCol(s)})),!abs);
   $('accAbLegend').innerHTML=legend([...steps.map(r=>r.p),...(n>=3?[{name:fin.p.name,c:fin.p.c,dash:true}]:[])]);
   $('accContourNote').textContent=`破線の囲み：A中心が「${fin.p.name}の許容範囲」${n>=3?`、${LET[n-2]}中心が「${LET[n-2]} → ${LET[n-1]}の許容範囲」`:''}。L* が基準と同じ場合の断面なので、L* のずれは右の図で確認してください。${f==='de76'?'CIE76なので円になります。':FNAME[f]+'なので楕円状になります。'}`;
-  // 色差の積み上がり
   if(n<3){
     $('accAcc').innerHTML='<h3>色差の積み上がり</h3><div class="says">試料が2つなので段は1つです。試料を増やすと、段ごとの色差がどう積み上がるかを表示します。</div>';
   }else{
@@ -918,7 +891,6 @@ function renderAccDetail(R){
       <div class="says">${say}実際の色差は単純加算の <b class="num">${(sum>0?act/sum*100:0).toFixed(0)}%</b>${act>tolT?`、許容差${f2(tolT)}を <b style="color:var(--ng)">${f2(act-tolT)}超過</b>`:`、許容差${f2(tolT)}まで残り${f2(tolT-act)}`}。</div>
       ${budget>tolT+1e-9?`<div class="says warn">許容差の配分：各段の許容差の合計${steps.map(r=>f2(r.tol)).join(' ＋ ')} ＝ ${f2(budget)}が、${fin.p.name}の許容差${f2(tolT)}を超えています。各段とも合格でも、同じ向きにずれると最終的にNGになり得ます。</div>`:''}`;
   }
-  // 何がずれているか（各段と最終の累積）
   const show=[...steps,...(n>=3?[fin]:[])];
   const lbl=!abs?['ΔL*','Δa*','Δb*']:(f==='de76'?['ΔL*','ΔC*','ΔH*']:['明度項','彩度項','色相項']);
   const vals=r=>!abs?[r.dL,r.da,r.db]:[r.tL,r.tC,r.tH];
@@ -929,13 +901,11 @@ function renderAccDetail(R){
     show.map(r=>`<div class="pairblk" style="--c:${r.p.c}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="color:${r.p.c}">${r.p.name}</b><span class="num small">ΔE ${f2(r.dE)}</span></div>
       ${vals(r).map((v,k)=>`<div class="comp"><span>${lbl[k]}</span>${cbar(v)}<span class="num" style="text-align:right">${sgn2(v)}</span></div>`).join('')}
       <div class="words">${words(r,abs).map(w=>`<span class="word">${w}</span>`).join('')}</div></div>`).join('');
-  // 数値表
   let t=`<thead><tr><th>組み合わせ</th><th>ΔL*</th><th>Δa*</th><th>Δb*</th>${abs?'<th>ΔC*</th><th>ΔH*</th>':''}<th>ΔE*ab</th><th>ΔE ${FNAME[f]}</th><th>許容差</th><th>判定</th></tr></thead><tbody>`;
   res.forEach(r=>{ t+=`<tr><td style="color:${r.p.c};font-weight:700">${r.p.name}</td>${[r.dL,r.da,r.db,...(abs?[r.dC,r.dH]:[])].map(v=>`<td class="num">${sgn2(v)}</td>`).join('')}<td class="num">${f2(Math.hypot(r.dL,r.da,r.db))}</td><td class="num"><b>${f2(r.dE)}</b></td><td class="num">${f2(r.tol)}</td><td>${r.ng?'<span class="chip ng">NG</span>':'<span class="chip ok">OK</span>'}</td></tr>`; });
   $('accRes').innerHTML=t+'</tbody>';
 }
 
-// ---------- 描画：中間色 ----------
 function renderMid(R){
   const a=R[Math.min(S.sel,R.length-1)], f=FNAME[S.formula], t=S.mid.t;
   $('midTitle').textContent='中間色'+(R.length>1?'：'+a.ang:'');
@@ -952,24 +922,20 @@ function renderMid(R){
     <div class="card" style="--c:${sCol(1)}"><div class="route">M → B</div>
       <div class="val"><span class="n num">${f2(a.dB)}</span><span class="u">ΔE ${f}</span></div>
       <div class="small muted">M → Aとの差${f2(Math.abs(a.dA-a.dB))}</div></div>`;
-  // A → B のグラデーションと M の位置
   const N=24; let gr='';
   for(let k=0;k<N;k++){ const s=(k+0.5)/N; gr+=`<span style="background:${rgbCss(a.A.map((v,c)=>v+s*(a.B[c]-v)))}"></span>`; }
   gr+=`<span class="mk" style="left:${(a.s*100).toFixed(2)}%"><b>M</b></span>`;
   $('midGrad').innerHTML=gr;
-  // a*b* 平面：M から等しい色差（M を基準）の境界
   const pts=[{lab:a.A,name:'A',c:'var(--ink)'},{lab:a.B,name:'B',c:sCol(1)},{lab:a.M,name:'M',c:MCOL}];
   const cont=[{center:a.M,tol:a.dA,c:MCOL}]; if(Math.abs(a.dA-a.dB)>1e-6) cont.push({center:a.M,tol:a.dB,c:sCol(1)});
   drawAb($('midAb'),pts,[{from:a.A,to:a.B,c:'var(--muted)',dash:true}],cont,false);
   drawL($('midL'),pts.map(p=>({L:p.lab[0],name:p.name,c:p.c})),false);
   $('midContourNote').textContent=`破線の囲み：Mを基準にΔE ${f}が${f2(a.dA)}${cont.length>1?` と${f2(a.dB)}`:''}になる境界（L* がMと同じ断面）。${t===50?'AとBは同じ囲みの上（L* の差の分だけ内外にずれる）にあります。':''}`;
-  // FI
   if(R.length>1){
     const fi=k=>flopIndex(R[0][k][0],R[2][k][0],R[4][k][0]), fA=fi('A'), fB=fi('B'), fM=fi('M');
     $('midFi').innerHTML=`<h3>フロップインデックス</h3>`+drawFiLine([{v:fA,name:'A',c:'var(--ink)'},{v:fB,name:'B',c:sCol(1)},{v:fM,name:'M',c:MCOL}])+
       `<p class="note">ΔFI（M − A）${sgn2(fM-fA)}、（M − B）${sgn2(fM-fB)}。</p>`;
   }else $('midFi').innerHTML='';
-  // 表
   let tb=`<thead><tr><th>${R.length>1?'角度':'条件'}</th><th>L*</th><th>a*</th><th>b*</th><th>C*</th><th>h°</th><th>M→A</th><th>M→B</th></tr></thead><tbody>`;
   R.forEach(r=>{ tb+=`<tr><td class="num">${esc(r.ang)}</td>${r.M.map(v=>`<td class="num">${v.toFixed(2)}</td>`).join('')}<td class="num">${C(r.M).toFixed(2)}</td><td class="num">${H(r.M).toFixed(1)}</td><td class="num">${f2(r.dA)}</td><td class="num">${f2(r.dB)}</td></tr>`; });
   $('midRes').innerHTML=tb+'</tbody>';
@@ -978,7 +944,6 @@ function renderMid(R){
     `L*a*b* を単純に${t}%内分した点との差は最大ΔE*ab ${maxLin.toFixed(3)}です（${f}の重みがA側とB側で異なるため）。`;
 }
 
-// ---------- コントロール ----------
 function syncControls(){
   const abs=S.tab==='mid'||accHasAbs(), f=effFormula();
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===S.tab));
@@ -1046,11 +1011,9 @@ function update(){
 ensureTol();
 refresh();
 
-// ---------- 表示テーマ（自動 / ライト / ダーク） ----------
 (() => {
   const THEMES = ['auto', 'light', 'dark'], LABEL = { auto: '表示：自動', light: '表示：ライト', dark: '表示：ダーク' };
   const btn = $('themeBtn');
-  // 表示テーマは QC Workbench の全ツールで共通のキーに保存する（旧キーの値は最初の1回だけ引き継ぐ）
   const THEME_KEY = 'qc-workbench-theme', OLD_THEME_KEY = 'deltae-calc-theme';
   const readTheme = () => {
     try {
@@ -1066,15 +1029,13 @@ refresh();
   };
   btn.addEventListener('click', () => {
     theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
-    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* 保存できなくても切り替えは効く */ }
+    try { localStorage.setItem(THEME_KEY, theme); } catch (e) { }
     apply(theme);
   });
-  // 別のタブや別のツールで切り替えたら、このページにも反映する
   window.addEventListener('storage', e => { if (e.key === THEME_KEY || e.key === null) { theme = readTheme(); apply(theme); } });
   apply(theme);
 })();
 
-// オフラインで使えるように Service Worker を登録（https か localhost のときだけ。埋め込み表示では登録しない）
 (() => {
   const embedded = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
   if (embedded || !('serviceWorker' in navigator)) return;
@@ -1085,11 +1046,10 @@ refresh();
         const w = reg.installing;
         if (!w) return;
         w.addEventListener('statechange', () => {
-          // 既存版が動いている状態で新版が入ったときだけ知らせる
           if (w.state === 'installed' && navigator.serviceWorker.controller) toast('新しい版を取り込みました。開き直すと反映されます');
         });
       });
-    }).catch(() => { /* 登録できなくても計算には影響しない */ });
+    }).catch(() => { });
   });
 })();
 </script>

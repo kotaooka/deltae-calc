@@ -1,16 +1,3 @@
-# README 用スクリーンショット（docs/screenshots/*.png）を撮り直す
-#
-# Google Fonts が読めない環境で撮ると日本語フォントが当たらず、中国語字形などの代替フォントで写る。
-# これを防ぐため、Google Fonts への要求を fontsource のローカルファイルに差し替え、
-# 読み込みを確認してから撮影する（読めていなければ中断）。
-#
-# 準備（任意の作業フォルダで）:
-#   npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono
-#   上の2つの .tgz を展開（tar -xzf <ファイル> --one-top-level）
-#   pip install playwright && python -m playwright install chromium
-# 実行:
-#   python tools/screenshots.py <フォント展開先フォルダ>
-#   （Chromium の場所を指定する場合は環境変数 CHROME_PATH）
 import os, pathlib, sys
 from playwright.sync_api import sync_playwright
 
@@ -31,7 +18,6 @@ for tag, (name, weights) in PKGS.items():
         CSS += (files.parent / f"{w}.css").read_text(encoding="utf-8").replace("./files/", f"https://fonts.gstatic.com/local/{tag}/")
 
 
-# Google Fonts の CSS を fontsource の CSS（unicode-range 分割済み）に差し替え、ローカルのファイルを返す
 def route_fonts(route):
     url = route.request.url
     if "fonts.googleapis.com" in url:
@@ -46,7 +32,6 @@ def route_fonts(route):
 
 
 def open_page(browser, url, **ctx):
-    # 毎回新しい状態（保存された入力なし＝サンプル値）で開く
     c = browser.new_context(service_workers="block", **ctx)
     p = c.new_page()
     p.route("**/*", route_fonts)
@@ -66,7 +51,6 @@ def settle(p):
 
 
 def shot(p, selector, name, pad=0):
-    # 固定ヘッダーが部分撮影に写り込まないよう、撮影中はヘッダーの固定を外す
     p.add_style_tag(content="header.top{position:static!important}")
     el = p.locator(selector).first
     el.scroll_into_view_if_needed()
@@ -84,7 +68,6 @@ with sync_playwright() as pw:
     b = pw.chromium.launch(executable_path=os.environ.get("CHROME_PATH") or None)
     url = (REPO / "index.html").as_uri()
 
-    # デスクトップ（ライト）：色差の累積（サンプル値：シルバーメタリック、5 角度、差＋A の絶対値、CIEDE2000）
     c, p = open_page(b, url, viewport={"width": 1180, "height": 900}, color_scheme="light")
     p.evaluate("window.scrollTo(0,0)")
     settle(p)
@@ -94,27 +77,23 @@ with sync_playwright() as pw:
     shot(p, "section[aria-label='判定']", "judge.png", pad=12)
     shot(p, "#accMulti", "angles.png", pad=12)
     shot(p, "#p-acc section[aria-label='詳細']", "detail.png", pad=12)
-    # 全試料の絶対値の入力
     p.click("#segAccMode button[data-v='all']")
     shot(p, "#accIn", "input-abs.png", pad=10)
-    # 試料を 4 つに増やし、D の差を入れた状態の判定
     p.click("#segAccMode button[data-v='anchor']")
     p.click("#nPlus")
-    for col, v in ((9, "-0.6"), (11, "0.2")):  # 15° の D − C（ΔL*, Δb*）
+    for col, v in ((9, "-0.6"), (11, "0.2")):
         sel = f"input[data-tab='acc'][data-r='0'][data-col='{col}']"
         p.fill(sel, v)
         p.dispatch_event(sel, "input")
     shot(p, "section[aria-label='判定']", "judge4.png", pad=12)
     c.close()
 
-    # 中間色（単一条件の赤のソリッド塗装のサンプル）
     c, p = open_page(b, url + "#mid", viewport={"width": 1180, "height": 900}, color_scheme="light")
     p.click("#segGeom button[data-v='single']")
     shot(p, "#p-mid section[aria-label='2色の測定値']", "mid-input.png", pad=12)
     shot(p, "#p-mid section[aria-label='中間色の結果']", "mid.png", pad=12)
     c.close()
 
-    # スマホ（ダーク）：判定カードの先頭
     c, p = open_page(b, url, viewport={"width": 390, "height": 844}, device_scale_factor=2,
                      is_mobile=True, has_touch=True, color_scheme="dark")
     p.evaluate("""() => { const el = document.getElementById('accBanner');
