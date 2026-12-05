@@ -8,7 +8,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 PKGS = {
     "biz": ("biz-udpgothic", ["400", "700"]),
-    "mono": ("ibm-plex-mono", ["500", "600"]),
+    "mono": ("ibm-plex-mono", ["500"]),
 }
 DIRS, CSS = {}, ""
 for tag, (name, weights) in PKGS.items():
