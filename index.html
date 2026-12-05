@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>色差（ΔE）計算ツール｜CIEDE2000・CMC・色差の累積と中間色</title>
+<title>色差（ΔE）計算ツール｜CIEDE2000・CMC・累積と中間色</title>
 <meta name="description" content="試料A → B → C … と色を引き継いだときの色差の累積と、2色の中間色を計算する。CIE76 / CIE94 / CMC / CIEDE2000、単一条件 / 5角度、フロップインデックスに対応">
 <link rel="canonical" href="https://kotaooka.github.io/deltae-calc/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QC Workbench">
-<meta property="og:title" content="色差（ΔE）計算ツール｜CIEDE2000・CMC・色差の累積と中間色">
+<meta property="og:title" content="色差（ΔE）計算ツール｜CIEDE2000・CMC・累積と中間色">
 <meta property="og:description" content="試料A → B → C … と色を引き継いだときの色差の累積と、2色の中間色を計算する。CIE76 / CIE94 / CMC / CIEDE2000、単一条件 / 5角度、フロップインデックスに対応">
 <meta property="og:url" content="https://kotaooka.github.io/deltae-calc/">
 <meta property="og:image" content="https://kotaooka.github.io/deltae-calc/og.png">
@@ -25,46 +25,45 @@
 <meta name="apple-mobile-web-app-title" content="色差計算機">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
 <script>
   try { const t = localStorage.getItem("qc-workbench-theme") ?? localStorage.getItem("deltae-calc-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) { }
 </script>
 <style>
 /* レイアウト: 上部ヘッダー（QC Workbench 共通の見出し＋タブ）→ 計算条件 → タブごとの入力・判定・図 */
 :root{
-  /* 基本色・字体は cpk-calc / sampling-calc / msa-calc / logit-calc と共通 */
-  --bg:#eef1f4; --surface:#ffffff; --sunk:#e4e9ee; --ink:#15212c; --muted:#475563; --line:#d5dce3;
-  --accent:#1d5c96; --on-accent:#ffffff;
+  /* 基本色・字体は qc-workbench の DESIGN.md 1・2 章 */
+  --bg:#eef1f4; --surface:#ffffff; --grid:#e4e9ee; --ink:#15212c; --ink2:#475563; --muted:#74818e; --line:#d5dce3;
+  --accent:#1d5c96; --accent-ink:#ffffff; --accent-weak:#e1ebf5;
   /* 各段（前の試料 → 次の試料）の色 */
   --c1:#17836a; --c2:#b8740a; --c3:#2f6db3; --c4:#7a4fb5; --c5:#5f7d1e;
   /* 累積（A → 各試料）の色。q1 が最終の試料 */
   --q1:#b02e6a; --q2:#c4608f; --q3:#d088aa; --q4:#ddb0c5;
-  --ok:#17703a; --okbg:#e2f2e7; --ng:#ad2a22; --ngbg:#f8e4e2; --warn:#8a5300; --warnbg:#f8ecd9;
-  --f-disp:"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
-  --f-body:"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;
+  --ok:#17703a; --ok-weak:#e2f2e7; --ng:#ad2a22; --ng-weak:#f8e4e2; --warn:#8a5300; --warn-weak:#f8ecd9;
+  --f-ui:"BIZ UDPGothic","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;
   --f-num:"IBM Plex Mono",ui-monospace,"Consolas",monospace;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#11161b; --surface:#19212a; --sunk:#253039; --ink:#e6ecf2; --muted:#a9b5c1; --line:#2b3641;
-  --accent:#6ba6df; --on-accent:#0d1620;
+  --bg:#11161b; --surface:#19212a; --grid:#253039; --ink:#e6ecf2; --ink2:#a9b5c1; --muted:#7d8996; --line:#2b3641;
+  --accent:#6ba6df; --accent-ink:#0d1620; --accent-weak:#1c2f43;
   --c1:#4cc4a2; --c2:#efa93e; --c3:#78aef0; --c4:#b593f0; --c5:#a5c55a;
   --q1:#ea6fa6; --q2:#c9628f; --q3:#a75679; --q4:#874a64;
-  --ok:#57c483; --okbg:#163222; --ng:#f07a70; --ngbg:#3a1c1a; --warn:#e3a84e; --warnbg:#36280f; color-scheme:dark}}
+  --ok:#57c483; --ok-weak:#163222; --ng:#f07a70; --ng-weak:#3a1c1a; --warn:#e3a84e; --warn-weak:#36280f; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#11161b; --surface:#19212a; --sunk:#253039; --ink:#e6ecf2; --muted:#a9b5c1; --line:#2b3641;
-  --accent:#6ba6df; --on-accent:#0d1620;
+  --bg:#11161b; --surface:#19212a; --grid:#253039; --ink:#e6ecf2; --ink2:#a9b5c1; --muted:#7d8996; --line:#2b3641;
+  --accent:#6ba6df; --accent-ink:#0d1620; --accent-weak:#1c2f43;
   --c1:#4cc4a2; --c2:#efa93e; --c3:#78aef0; --c4:#b593f0; --c5:#a5c55a;
   --q1:#ea6fa6; --q2:#c9628f; --q3:#a75679; --q4:#874a64;
-  --ok:#57c483; --okbg:#163222; --ng:#f07a70; --ngbg:#3a1c1a; --warn:#e3a84e; --warnbg:#36280f; color-scheme:dark}
+  --ok:#57c483; --ok-weak:#163222; --ng:#f07a70; --ng-weak:#3a1c1a; --warn:#e3a84e; --warn-weak:#36280f; color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
-body{text-autospace:normal;margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.6}
+body{text-autospace:normal;margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.6}
 
 /* 上部ヘッダー（QC Workbench のツール共通） */
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-.top-in{max-width:1200px;margin:0 auto;padding-inline:16px;padding-block:12px 0}
+.top-in{max-width:1120px;margin:0 auto;padding-inline:16px;padding-block:12px 0}
 .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .brand h1{font-size:1.15rem;margin:0;letter-spacing:.02em}
 .brand .std{font-size:.78rem;color:var(--muted)}
@@ -74,41 +73,41 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background
 .brand .theme{margin-left:auto;font-size:.8rem;padding:4px 10px}
 nav.tabs{display:flex;gap:4px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
 nav.tabs::-webkit-scrollbar{display:none}
-nav.tabs button{flex:0 0 auto;border:0;background:none;color:var(--muted);font:inherit;font-size:.92rem;padding:8px 12px 10px;cursor:pointer;border-bottom:3px solid transparent}
+nav.tabs button{flex:0 0 auto;border:0;background:none;color:var(--ink2);font:inherit;font-size:.92rem;padding:8px 12px 10px;cursor:pointer;border-bottom:3px solid transparent}
 nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
 nav.tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 
-.wrap{max-width:1200px;margin:0 auto;padding-inline:16px;padding-block:20px 56px;display:flex;flex-direction:column;gap:20px}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:16px;padding-block:20px 56px;display:flex;flex-direction:column;gap:20px}
 .tabpanel{display:flex;flex-direction:column;gap:20px}
-h2{font-family:var(--f-disp);font-weight:700;font-size:1.05rem;margin:0;text-wrap:balance}
+h2{font-family:var(--f-ui);font-weight:700;font-size:1.05rem;margin:0;text-wrap:balance}
 h3{font-size:.95rem;margin:0}
 p{margin:0}
-.lede{color:var(--muted);max-width:72ch}
+.lede{color:var(--ink2);max-width:72ch}
 .num{font-family:var(--f-num);font-variant-numeric:tabular-nums}
-.muted{color:var(--muted)}
+.muted{color:var(--ink2)}
 .small{font-size:.82rem}
-.note{font-size:.8rem;color:var(--muted)}
+.note{font-size:.8rem;color:var(--ink2)}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
 .head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px}
 .controls{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:flex-end}
 .ctl{display:flex;flex-direction:column;gap:4px;min-width:0}
-.lbl{font-size:.72rem;letter-spacing:.08em;color:var(--muted);font-weight:700}
-.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--sunk)}
+.lbl{font-size:.72rem;letter-spacing:.08em;color:var(--ink2);font-weight:700}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--grid)}
 .seg button{font:inherit;border:0;background:transparent;color:var(--ink);padding:6px 12px;cursor:pointer;white-space:nowrap}
-.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:700}
-.seg button:disabled{color:var(--muted);opacity:.5;cursor:not-allowed}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.seg button:disabled{color:var(--ink2);opacity:.5;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .params{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .params input{width:3.6em}
 input.cell,.params input,select,.tlabel{font:inherit;font-family:var(--f-num);font-size:.9rem;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
 input.cell{width:5em;text-align:right}
 input.cell.abs{background:var(--surface)}
-input.cell.bad{border-color:var(--ng);background:var(--ngbg)}
-select{font-family:var(--f-body)}
+input.cell.bad{border-color:var(--ng);background:var(--ng-weak)}
+select{font-family:var(--f-ui)}
 .btn{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer}
 .btn:hover{border-color:var(--accent)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
-.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--sunk)}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--grid)}
 .stepper button{font:inherit;font-size:1rem;width:34px;height:32px;border:0;background:transparent;color:var(--ink);cursor:pointer}
 .stepper button:disabled{opacity:.35;cursor:not-allowed}
 .stepper output{min-width:7em;padding-inline:8px;text-align:center;font-weight:700;background:var(--surface);align-self:stretch;display:flex;align-items:center;justify-content:center;border-inline:1px solid var(--line)}
@@ -117,18 +116,18 @@ select{font-family:var(--f-body)}
 .scroll{overflow-x:auto;min-width:0}
 table{border-collapse:collapse}
 .tin th,.tin td{padding:3px 4px;text-align:center;white-space:nowrap}
-.tin thead th{font-size:.76rem;color:var(--muted);font-weight:700}
+.tin thead th{font-size:.76rem;color:var(--ink2);font-weight:700}
 .tin .grp{border-bottom:2px solid var(--line);font-size:.82rem;color:var(--ink);padding-bottom:4px}
 .tin td.ang{font-family:var(--f-num);font-weight:600;padding-right:10px;text-align:left}
 .tin td.pname{font-weight:700;text-align:left;padding-right:12px}
-.tin tr.sub td{text-align:left;font-size:.74rem;color:var(--muted);font-weight:700;letter-spacing:.06em;padding-top:8px}
+.tin tr.sub td{text-align:left;font-size:.74rem;color:var(--ink2);font-weight:700;letter-spacing:.06em;padding-top:8px}
 .tin .sep{border-left:1px solid var(--line);padding-left:8px}
 .dot{display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:5px;vertical-align:-1px}
-.callout{font-size:.82rem;padding:8px 10px;border-radius:8px;background:var(--sunk)}
+.callout{font-size:.82rem;padding:8px 10px;border-radius:8px;background:var(--grid)}
 .banner{display:flex;gap:16px;align-items:flex-start;padding:14px 16px;border-radius:12px;border:1px solid var(--line);flex-wrap:wrap}
-.banner.ok{background:var(--okbg);border-color:var(--ok)}
-.banner.ng{background:var(--ngbg);border-color:var(--ng)}
-.banner .big{font-family:var(--f-disp);font-weight:700;font-size:1.5rem;line-height:1.2;white-space:nowrap}
+.banner.ok{background:var(--ok-weak);border-color:var(--ok)}
+.banner.ng{background:var(--ng-weak);border-color:var(--ng)}
+.banner .big{font-family:var(--f-ui);font-weight:700;font-size:1.5rem;line-height:1.2;white-space:nowrap}
 .banner.ok .big{color:var(--ok)} .banner.ng .big{color:var(--ng)}
 .banner .body{flex:1 1 280px;min-width:0}
 .cardgroup{display:flex;flex-direction:column;gap:8px}
@@ -138,9 +137,9 @@ table{border-collapse:collapse}
 .card .route{font-weight:700;font-size:.9rem;color:var(--c);padding-top:2px}
 .card .val{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .card .val .n{font-family:var(--f-num);font-size:2rem;font-weight:600;line-height:1}
-.card .val .u{font-size:.8rem;color:var(--muted)}
+.card .val .u{font-size:.8rem;color:var(--ink2)}
 .chip{display:inline-block;font-size:.74rem;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
-.chip.ok{color:var(--ok);background:var(--okbg)} .chip.ng{color:var(--ng);background:var(--ngbg)} .chip.warn{color:var(--warn);background:var(--warnbg)}
+.chip.ok{color:var(--ok);background:var(--ok-weak)} .chip.ng{color:var(--ng);background:var(--ng-weak)} .chip.warn{color:var(--warn);background:var(--warn-weak)}
 .minis{display:flex;gap:4px;flex-wrap:wrap}
 .mini{font-family:var(--f-num);font-size:.72rem;padding:0 5px;border-radius:4px;border:1px solid var(--line)}
 .mini.ng{border-color:var(--ng);color:var(--ng)}
@@ -151,7 +150,7 @@ table{border-collapse:collapse}
 @media (max-width:900px){.detail{grid-template-columns:minmax(0,1fr)}}
 .col{display:flex;flex-direction:column;gap:16px;min-width:0}
 svg{display:block;max-width:100%}
-svg text{font-family:var(--f-body);fill:var(--muted)}
+svg text{font-family:var(--f-ui);fill:var(--ink2)}
 svg .t-num{font-family:var(--f-num)}
 .maprow{display:flex;gap:8px;align-items:stretch;margin-top:6px}
 .maprow .ab{flex:1 1 auto;min-width:0}
@@ -164,34 +163,34 @@ svg .t-num{font-family:var(--f-num)}
 .grad .mk{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--ink);box-shadow:0 0 0 1px var(--surface)}
 .grad .mk b{position:absolute;top:4px;left:4px;font-size:.75rem;background:var(--surface);color:var(--ink);padding:0 4px;border-radius:4px}
 .gradlab{display:flex;justify-content:space-between;font-size:.8rem;font-weight:700}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--ink2)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--c)}
 .legend i.dash{background:repeating-linear-gradient(90deg,var(--c) 0 4px,transparent 4px 7px)}
 .acc{display:flex;flex-direction:column;gap:8px}
 .arow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;font-size:.82rem}
-.track{position:relative;height:18px;background:var(--sunk);border-radius:4px;overflow:visible}
+.track{position:relative;height:18px;background:var(--grid);border-radius:4px;overflow:visible}
 .track .bar{position:absolute;top:0;bottom:0}
 .tolline{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed var(--ink)}
-.says{background:var(--sunk);border-radius:8px;padding:8px 10px;font-size:.85rem}
-.says.warn{background:var(--warnbg);border:1px solid var(--warn)}
+.says{background:var(--grid);border-radius:8px;padding:8px 10px;font-size:.85rem}
+.says.warn{background:var(--warn-weak);border:1px solid var(--warn)}
 .words{display:flex;flex-wrap:wrap;gap:6px}
-.word{font-size:.8rem;padding:2px 8px;border-radius:6px;background:var(--sunk)}
+.word{font-size:.8rem;padding:2px 8px;border-radius:6px;background:var(--grid)}
 .comp{display:grid;grid-template-columns:4.4em minmax(0,1fr) 4.2em;gap:6px;align-items:center;font-size:.8rem}
 .comp .track{height:12px}
-.comp .mid{position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--muted)}
+.comp .mid{position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--ink2)}
 .pairblk{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid var(--line)}
 .fi-rows{display:flex;flex-direction:column;gap:6px}
 .fi-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:.85rem}
 .fi-row b{color:var(--c)}
 .tres th,.tres td{padding:4px 8px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
 .tres th:first-child,.tres td:first-child{text-align:left}
-.tres thead th{font-size:.75rem;color:var(--muted)}
+.tres thead th{font-size:.75rem;color:var(--ink2)}
 .mres{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .mres .card .n{font-size:1.5rem}
 .labv{display:flex;gap:14px;flex-wrap:wrap}
 .labv span{display:flex;flex-direction:column;line-height:1.15}
-.labv small{font-size:.72rem;color:var(--muted)}
+.labv small{font-size:.72rem;color:var(--ink2)}
 .labv b{font-size:1.3rem;font-weight:600}
 details summary{cursor:pointer;font-weight:700}
 .foot{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:6px;max-width:82ch}
@@ -202,7 +201,7 @@ details summary{cursor:pointer;font-weight:700}
 
 /* 支援リンク（DESIGN.md 4章）：本文の文字色を引き継ぎ、印刷では隠す */
 .support a { color: inherit; white-space: nowrap; }
-@media print { .support { display: none !important; } }
+@media print { footer { display: none !important; } }
 </style>
 </head>
 <body>
@@ -743,7 +742,7 @@ function drawAb(el,points,arrows,contours,rel){
   const right=Math.max(...lb.map(o=>o.x));
   lb.forEach(o=>{
     const moved=Math.abs(o.ly-4-o.y)>2, tx=Math.min((moved?right:o.x)+14,m+iw-22);
-    if(moved) g+=`<line x1="${o.x+R}" y1="${o.y}" x2="${tx-3}" y2="${o.ly-4}" stroke="var(--muted)" stroke-width="0.8"/>`;
+    if(moved) g+=`<line x1="${o.x+R}" y1="${o.y}" x2="${tx-3}" y2="${o.ly-4}" stroke="var(--ink2)" stroke-width="0.8"/>`;
     g+=`<text x="${tx}" y="${o.ly}" font-size="13" font-weight="700" style="fill:${o.p.c};paint-order:stroke;stroke:var(--bg);stroke-width:3px">${o.p.name}</text>`;
   });
   el.innerHTML=g;
@@ -751,7 +750,7 @@ function drawAb(el,points,arrows,contours,rel){
 function drawL(el,items,rel){
   const m=34, iw=292, Ls=items.map(o=>o.L), l0=Math.min(...Ls), l1=Math.max(...Ls), sp=Math.max(l1-l0,1)*1.4, lc=(l0+l1)/2;
   const Y=v=>m+iw-(v-(lc-sp/2))/sp*iw;
-  let h=`<rect x="22" y="${m}" width="22" height="${iw}" rx="4" fill="var(--sunk)"/><text x="33" y="${m-8}" font-size="11" text-anchor="middle">${rel?'ΔL*':'L*'}</text><text x="33" y="${m+iw+14}" font-size="10" text-anchor="middle">↑明 ↓暗</text>`;
+  let h=`<rect x="22" y="${m}" width="22" height="${iw}" rx="4" fill="var(--grid)"/><text x="33" y="${m-8}" font-size="11" text-anchor="middle">${rel?'ΔL*':'L*'}</text><text x="33" y="${m+iw+14}" font-size="10" text-anchor="middle">↑明 ↓暗</text>`;
   const lb=items.map(o=>({o,y:Y(o.L)})).sort((a,b)=>a.y-b.y);
   lb.forEach((q,k)=>{ q.ly=q.y; if(k&&q.ly-lb[k-1].ly<13) q.ly=lb[k-1].ly+13; });
   lb.forEach(q=>{
@@ -766,7 +765,7 @@ function drawFiLine(items){
   lo=mid-span/2; hi=mid+span/2;
   const st=niceStep(span,5), x=v=>ml+(v-lo)/(hi-lo)*(W-ml-mr);
   let g=`<line x1="${ml}" x2="${W-mr}" y1="62" y2="62" stroke="var(--line)" stroke-width="6" stroke-linecap="round"/>`;
-  for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st) g+=`<line x1="${x(v)}" x2="${x(v)}" y1="68" y2="74" stroke="var(--muted)"/><text x="${x(v)}" y="86" font-size="10" text-anchor="middle" class="t-num">${+v.toFixed(2)}</text>`;
+  for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st) g+=`<line x1="${x(v)}" x2="${x(v)}" y1="68" y2="74" stroke="var(--ink2)"/><text x="${x(v)}" y="86" font-size="10" text-anchor="middle" class="t-num">${+v.toFixed(2)}</text>`;
   const levels=[14,106,32,124,50];
   items.slice().sort((a,b)=>a.v-b.v).forEach((o,k)=>{
     const xx=x(o.v), ly=levels[k%levels.length], up=ly<62, anc=xx<70?'start':xx>W-70?'end':'middle';
@@ -813,7 +812,7 @@ function renderAccAng(R){
   const gw=iw/R.length, bw=Math.min(24,(gw-12)/np);
   R.forEach((a,i)=>{
     const gx=ml+gw*i, x0=gx+(gw-bw*np)/2;
-    if(i===S.sel) g+=`<rect x="${gx+3}" y="${mt-6}" width="${gw-6}" height="${ih+6}" fill="var(--sunk)" rx="6"/>`;
+    if(i===S.sel) g+=`<rect x="${gx+3}" y="${mt-6}" width="${gw-6}" height="${ih+6}" fill="var(--grid)" rx="6"/>`;
     a.res.forEach((r,j)=>{
       const x=x0+j*bw+bw*0.08, w=bw*0.84;
       g+=`<rect x="${x}" y="${y(r.dE)}" width="${w}" height="${Math.max(0,y(0)-y(r.dE))}" fill="${r.p.c}" ${r.ng?'stroke="var(--ng)" stroke-width="2"':''} rx="2"/>`;
@@ -886,7 +885,7 @@ function renderAccDetail(R){
     const budget=steps.reduce((s,r)=>s+r.tol,0);
     $('accAcc').innerHTML=`<h3>色差の積み上がり（${fin.p.name}）</h3>
       ${row('単純加算（最悪）',stack,sum)}
-      ${row('二乗和平方根',`<span class="bar" style="left:0;width:${pc(rss)};background:var(--muted);opacity:.5;border-radius:4px"></span>`,rss)}
+      ${row('二乗和平方根',`<span class="bar" style="left:0;width:${pc(rss)};background:var(--ink2);opacity:.5;border-radius:4px"></span>`,rss)}
       ${row(`<b>実際</b> ${fin.p.name}`,`<span class="bar" style="left:0;width:${pc(act)};background:${fin.p.c};border-radius:4px"></span>`,act)}
       <div class="says">${say}実際の色差は単純加算の <b class="num">${(sum>0?act/sum*100:0).toFixed(0)}%</b>${act>tolT?`、許容差${f2(tolT)}を <b style="color:var(--ng)">${f2(act-tolT)}超過</b>`:`、許容差${f2(tolT)}まで残り${f2(tolT-act)}`}。</div>
       ${budget>tolT+1e-9?`<div class="says warn">許容差の配分：各段の許容差の合計${steps.map(r=>f2(r.tol)).join(' ＋ ')} ＝ ${f2(budget)}が、${fin.p.name}の許容差${f2(tolT)}を超えています。各段とも合格でも、同じ向きにずれると最終的にNGになり得ます。</div>`:''}`;
@@ -928,7 +927,7 @@ function renderMid(R){
   $('midGrad').innerHTML=gr;
   const pts=[{lab:a.A,name:'A',c:'var(--ink)'},{lab:a.B,name:'B',c:sCol(1)},{lab:a.M,name:'M',c:MCOL}];
   const cont=[{center:a.M,tol:a.dA,c:MCOL}]; if(Math.abs(a.dA-a.dB)>1e-6) cont.push({center:a.M,tol:a.dB,c:sCol(1)});
-  drawAb($('midAb'),pts,[{from:a.A,to:a.B,c:'var(--muted)',dash:true}],cont,false);
+  drawAb($('midAb'),pts,[{from:a.A,to:a.B,c:'var(--ink2)',dash:true}],cont,false);
   drawL($('midL'),pts.map(p=>({L:p.lab[0],name:p.name,c:p.c})),false);
   $('midContourNote').textContent=`破線の囲み：Mを基準にΔE ${f}が${f2(a.dA)}${cont.length>1?` と${f2(a.dB)}`:''}になる境界（L* がMと同じ断面）。${t===50?'AとBは同じ囲みの上（L* の差の分だけ内外にずれる）にあります。':''}`;
   if(R.length>1){
