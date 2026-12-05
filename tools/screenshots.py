@@ -1,40 +1,52 @@
-import os, pathlib, sys
+import functools, http.server, re, sys, threading
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-REPO = pathlib.Path(__file__).resolve().parent.parent
-FONTS = pathlib.Path(sys.argv[1])
-OUT = REPO / "docs/screenshots"
-OUT.mkdir(parents=True, exist_ok=True)
-
-PKGS = {
-    "biz": ("biz-udpgothic", ["400", "700"]),
-    "mono": ("ibm-plex-mono", ["500"]),
-}
-DIRS, CSS = {}, ""
-for tag, (name, weights) in PKGS.items():
-    files = next(FONTS.glob(f"fontsource-{name}-*/package/files"))
-    DIRS[tag] = files
-    for w in weights:
-        CSS += (files.parent / f"{w}.css").read_text(encoding="utf-8").replace("./files/", f"https://fonts.gstatic.com/local/{tag}/")
+# ---- ここから QC Workbench の撮影で共通（qc-workbench-new-tool の references/images.md） ----
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT
+OUT = ROOT / 'docs' / 'screenshots'
+FONT_DIR = Path(sys.argv[1] if len(sys.argv) > 1 else 'fonts')
 
 
-def route_fonts(route):
-    url = route.request.url
-    if "fonts.googleapis.com" in url:
-        route.fulfill(status=200, content_type="text/css", body=CSS)
-    elif "fonts.gstatic.com/local/" in url:
-        tag, name = url.split("/local/", 1)[1].split("/", 1)
-        ctype = "font/woff2" if name.endswith("woff2") else "font/woff"
-        route.fulfill(status=200, content_type=ctype, body=(DIRS[tag] / name).read_bytes(),
-                      headers={"Access-Control-Allow-Origin": "*"})
-    else:
-        route.continue_()
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def serve():
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(SITE)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return f'http://127.0.0.1:{srv.server_port}/index.html'
+
+
+URL = serve()
+
+
+def font_css():
+    css = ''
+    for pkg, files in [('biz-udpgothic', ['400.css', '700.css']), ('ibm-plex-mono', ['500.css'])]:
+        base = next(FONT_DIR.glob(f'fontsource-{pkg}-*/package'))
+        for f in files:
+            css += re.sub(r'url\(\./files/([^)]+)\)', lambda m: f'url(https://fonts.local/{pkg}/{m.group(1)})', (base / f).read_text(encoding='utf-8'))
+    return css
+
+
+def route_fonts(page):
+    css = font_css()
+    page.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=css))
+    def serve_font(r):
+        pkg, name = r.request.url.split('https://fonts.local/')[1].split('/', 1)
+        path = next(FONT_DIR.glob(f'fontsource-{pkg}-*/package/files')) / name
+        r.fulfill(status=200, content_type='font/woff2' if name.endswith('woff2') else 'font/woff', body=path.read_bytes())
+    page.route('https://fonts.local/**', serve_font)
+# ---- ここまで共通 ----
 
 
 def open_page(browser, url, **ctx):
     c = browser.new_context(service_workers="block", **ctx)
     p = c.new_page()
-    p.route("**/*", route_fonts)
+    route_fonts(p)
     p.goto(url)
     p.wait_for_load_state("networkidle")
     ok = p.evaluate("""async () => { await document.fonts.ready;
@@ -64,11 +76,12 @@ def shot(p, selector, name, pad=0):
         el.screenshot(path=str(OUT / name))
 
 
-with sync_playwright() as pw:
-    b = pw.chromium.launch(executable_path=os.environ.get("CHROME_PATH") or None)
-    url = (REPO / "index.html").as_uri()
 
-    c, p = open_page(b, url, viewport={"width": 1180, "height": 900}, color_scheme="light")
+with sync_playwright() as pw:
+    OUT.mkdir(parents=True, exist_ok=True)
+    b = pw.chromium.launch()
+
+    c, p = open_page(b, URL, viewport={"width": 1180, "height": 900}, color_scheme="light")
     p.evaluate("window.scrollTo(0,0)")
     settle(p)
     p.screenshot(path=str(OUT / "overview.png"), clip={"x": 0, "y": 0, "width": 1180, "height": 900})
@@ -88,13 +101,13 @@ with sync_playwright() as pw:
     shot(p, "section[aria-label='判定']", "judge4.png", pad=12)
     c.close()
 
-    c, p = open_page(b, url + "#mid", viewport={"width": 1180, "height": 900}, color_scheme="light")
+    c, p = open_page(b, URL + "#mid", viewport={"width": 1180, "height": 900}, color_scheme="light")
     p.click("#segGeom button[data-v='single']")
     shot(p, "#p-mid section[aria-label='2色の測定値']", "mid-input.png", pad=12)
     shot(p, "#p-mid section[aria-label='中間色の結果']", "mid.png", pad=12)
     c.close()
 
-    c, p = open_page(b, url, viewport={"width": 390, "height": 844}, device_scale_factor=2,
+    c, p = open_page(b, URL, viewport={"width": 390, "height": 844}, device_scale_factor=2,
                      is_mobile=True, has_touch=True, color_scheme="dark")
     p.evaluate("""() => { const el = document.getElementById('accBanner');
         const h = document.querySelector('header.top').getBoundingClientRect().height;
