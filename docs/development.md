@@ -9,10 +9,11 @@ index.html             本体（計算・描画をすべて含む。外部依存
 manifest.webmanifest   PWA の設定
 sw.js                  Service Worker（オフライン用のキャッシュ）
 icons/                 アプリのアイコン
-og.png                 SNS 共有用の画像（1200×630）
+og.png                 SNS 共有用の画像（1200×630。tools/make_og.py で作る）
 docs/screenshots/      README 用のスクリーンショット
 docs/development.md    この文書
-tools/make_images.py   icons/ と og.png を作り直すスクリプト（Noto Sans CJK JP を使用）
+tools/make_icons.py    icons/ を作り直すスクリプト
+tools/make_og.py       og.png を作り直すスクリプト
 tools/screenshots.py   docs/screenshots/ を撮り直すスクリプト
 tests/                 計算の照合テスト（test.js）、Sharma らの公式テストデータ（sharma.js）、colour-science の参照値（reference.json / make_reference.py）
 .github/workflows/     push のたびに照合テストを実行する設定
@@ -59,29 +60,40 @@ python tests/make_reference.py  # 参照値 tests/reference.json を作り直す
 
 ## ツールの使い方
 
-### スクリーンショット（docs/screenshots/）
+### `tools/screenshots.py`
 
-Google Fonts が読めない環境で撮ると、日本語に中国語字形などの代替フォントが当たります。`tools/screenshots.py` は Google Fonts への要求を fontsource のローカルファイルに差し替え、フォントが読み込まれたことを確認してから撮影します（読めていなければ中断します）。
+- README 用のスクリーンショットを撮り直す（docs/screenshots/ に保存）
+- Python 3.11 以上。スクリプトが一時的な HTTP サーバーを自分で立ててページを開くので、別のウィンドウで `http.server` を起動しなくてよい
 
-```powershell
-# 任意の作業フォルダで
-npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono
-Get-ChildItem *.tgz | ForEach-Object { tar -xzf $_.Name --one-top-level }
-pip install playwright
-python -m playwright install chromium
-# リポジトリのフォルダで
-python tools/screenshots.py <フォント展開先フォルダ>
 ```
+pip install playwright && python -m playwright install chromium
+npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開した 2 つのフォルダを 1 つのフォルダ（FONT_DIR）に置く
+python tools/screenshots.py FONT_DIR
+```
+
+- 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を FONT_DIR のフォントで返し、読み込めたことを確かめてから撮る（読めていなければ止まる）
+- ファイルの先頭（サーバー・字体の差し替え）は QC Workbench の全ツールで共通。qc-workbench-new-tool の `references/images.md` にそろえる
 
 撮影はサンプル値で行います（色差の累積：シルバーメタリック、5 角度、差＋A の絶対値、CIEDE2000。中間色：赤のソリッド塗装、単一条件）。
 
-### アイコンと og.png
+### `tools/make_og.py`
 
-```powershell
-python tools/make_images.py <Noto Sans CJK の .ttc があるフォルダ>
+- SNS 共有用の画像 og.png（1200×630）を作る。ツール名・説明・札を変えたら作り直す
+- Python 3.11 以上と Pillow（`pip install pillow`）。字体は BIZ UDPゴシック（Google Fonts の `BIZUDPGothic-Regular.ttf`・`BIZUDPGothic-Bold.ttf`）
+
+```
+python tools/make_og.py [TTF のフォルダ]   （省略時は C:\Windows\Fonts と ~/.fonts を探す）
 ```
 
-`.ttc` は日本語・中国語・韓国語の字形を 1 ファイルに持つので、スクリプトは日本語版（index=0）を明示して選びます。
+- 直すのは上の「ツールごとに変えるところ」（名前・説明・札・右の図）だけ。下の共通部分は qc-workbench-new-tool の `references/images.md`（見本は cpk-calc）と同じに保つ
+
+### `tools/make_icons.py`
+
+- アプリのアイコン（icons/）を作り直す。文字を使わないので字体は要らない（Pillow のみ）
+
+```
+python tools/make_icons.py
+```
 
 ## コードの根拠（規格・資料）
 

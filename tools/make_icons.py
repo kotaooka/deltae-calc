@@ -1,18 +1,11 @@
-import math, pathlib, sys
-from PIL import Image, ImageDraw, ImageFont
+import math, pathlib
+from PIL import Image, ImageDraw
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-FONT_DIR = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/fonts/opentype/noto")
 SS = 4
 
 ACCENT = (29, 92, 150)
 TP, PP, TT = (76, 196, 162), (239, 169, 62), (234, 111, 166)
-
-
-def font(weight, size):
-    f = ImageFont.truetype(str(FONT_DIR / f"NotoSansCJK-{weight}.ttc"), size, index=0)
-    assert f.getname()[0] == "Noto Sans CJK JP", f.getname()
-    return f
 
 
 def arrow(d, p0, p1, color, w, head):
@@ -73,48 +66,10 @@ def icon(size, maskable=False, apple=False):
     return im.resize((size, size), Image.LANCZOS)
 
 
-def og():
-    W, H = 1200 * 2, 630 * 2
-    im = Image.new("RGB", (W, H))
-    top, bot = (28, 91, 149), (25, 80, 131)
-    for yy in range(H):
-        t = yy / H
-        ImageDraw.Draw(im).line([(0, yy), (W, yy)], fill=tuple(round(top[i] + (bot[i] - top[i]) * t) for i in range(3)))
-    d = ImageDraw.Draw(im, "RGBA")
-    k = 2
-    d.text((72 * k, 106 * k), "QC Workbench", font=font("Regular", 26 * k), fill=(225, 234, 244))
-    d.text((70 * k, 158 * k), "色差計算機", font=font("Bold", 74 * k), fill=(255, 255, 255))
-    sub = font("Regular", 28 * k)
-    d.text((72 * k, 266 * k), "色を引き継いだときの色差の累積と、", font=sub, fill=(225, 234, 244))
-    d.text((72 * k, 310 * k), "2 色の中間色を図で確かめる", font=sub, fill=(225, 234, 244))
-    pill = font("Regular", 22 * k)
-    rows = [["CIE76 / CIE94", "CMC", "CIEDE2000"], ["5 角度", "フロップインデックス", "中間色"]]
-    y = 404 * k
-    for row in rows:
-        x = 72 * k
-        for t in row:
-            tw = d.textlength(t, font=pill)
-            w = tw + 44 * k
-            d.rounded_rectangle([x, y, x + w, y + 46 * k], radius=23 * k, fill=(255, 255, 255, 30), outline=(255, 255, 255, 110), width=2 * k)
-            d.text((x + 22 * k, y + 8 * k), t, font=pill, fill=(255, 255, 255))
-            x += w + 14 * k
-        y += 64 * k
-    s = 430 * k
-    c, p, x = motif(d, 735 * k, 110 * k, s, 7 * k, bg=top)
-    lab = font("Bold", 24 * k)
-    d.text((c[0] + 22 * k, c[1] + 8 * k), "A", font=lab, fill=(255, 255, 255))
-    d.text((p[0] + 24 * k, p[1] + 2 * k), "B", font=lab, fill=(255, 255, 255))
-    d.text((x[0] + 24 * k, x[1] - 14 * k), "C", font=lab, fill=(255, 255, 255))
-    d.text((735 * k + s * 0.92 - 40 * k, c[1] + 8 * k), "a*", font=lab, fill=(225, 234, 244))
-    d.text((c[0] - 34 * k, 110 * k + s * 0.06), "b*", font=lab, fill=(225, 234, 244))
-    return im.resize((1200, 630), Image.LANCZOS)
-
-
 if __name__ == "__main__":
     (REPO / "icons").mkdir(exist_ok=True)
     icon(192).save(REPO / "icons/icon-192.png")
     icon(512).save(REPO / "icons/icon-512.png")
     icon(512, maskable=True).save(REPO / "icons/icon-maskable-512.png")
     icon(180, apple=True).save(REPO / "icons/apple-touch-icon.png")
-    og().save(REPO / "og.png", optimize=True)
-    print("icons/*.png と og.png を書き出した")
+    print("icons/*.png を書き出した")
