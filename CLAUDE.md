@@ -8,13 +8,8 @@
   git config user.email "115392256+kotaooka@users.noreply.github.com"
   ```
 
-## 公開ファイルを更新したとき
-- `index.html` などを変えたら `sw.js` の `VERSION` を上げる（上げないと PWA で古い版が残る）。
-- 新しいファイルを公開に加えたら `sw.js` の `ASSETS` にも足す。
-- 見た目を変えたら `docs/screenshots/` を撮り直し、アイコンや `og.png` に関わる変更なら作り直す（手順は DEVELOPMENT.md の「画像の作り直し」）。
-
 ## 作業の前に
-- `DEVELOPMENT.md` を読む（ファイル構成・単位・実装のメモ・公開の手順がある）。
+- `docs/development.md` を読む（ファイル構成・単位・実装のメモ・公開の手順がある）。
 - 画面・README の色・字体・文言・配置は kotaooka/qc-workbench の `DESIGN.md` に従う。
 
 ## push する前に（CI と同じ確認。すべて通るまで push しない）
@@ -27,3 +22,8 @@ python tests/make_reference.py && node tests/test.js
 
 ## 検算の原則
 - 期待値は規格の表・公表資料・独立した実装（`tests/make_reference.py` など）の値にする。Claude 自身が計算した値を期待値にしない。
+
+## 公開ファイルを更新したとき
+- `index.html` などを変えたら `sw.js` の `VERSION` を上げる（上げないと PWA で古い版が残る）。
+- 新しいファイルを公開に加えたら `sw.js` の `ASSETS` にも足す。
+- 見た目を変えたら `docs/screenshots/` を撮り直し、アイコンや `og.png` に関わる変更なら作り直す（手順は docs/development.md の「画像の作り直し」）。
