@@ -10,7 +10,8 @@
 <a href="https://kotaooka.github.io/deltae-calc/"><b>Web 版を開く</b></a> ·
 <a href="https://kotaooka.github.io/qc-workbench/"><b>QC Workbench</b></a> ·
 <a href="#できること"><b>できること</b></a> ·
-<a href="#計算の検証"><b>計算の検証</b></a>
+<a href="#計算の検証"><b>計算の検証</b></a> ·
+<a href="README.en.md" lang="en"><b>English</b></a>
 </p>
 
 <p>
@@ -29,6 +30,7 @@
 - **入力したデータやファイルは、この端末の外に送りません**。計算はすべてブラウザの中で行います
 - 画面の字体（BIZ UDPゴシック・IBM Plex Mono）は Google Fonts から読み込むため、開いたときに Google のサーバーへ接続します
 - 一度開けば**オフラインでも動きます**。スマートフォンやPCにアプリとして追加することもできます
+- 英語版（[English](https://kotaooka.github.io/deltae-calc/en/)）もあります。画面の右上のリンクで切り替えます
 
 ## できること
 
@@ -177,12 +179,13 @@ CIE76 では M は A と B の L\*a\*b\* を単純に平均した色と一致し
 
 ## 計算の検証
 
-push のたびに GitHub Actions で `node tests/test.js` を実行し、次の外部の値と照合しています（全 8,171 件一致）。
+push のたびに GitHub Actions で `node tests/test.js` を実行し、次の外部の値と照合しています（全 8,180 件一致）。
 
 - **CIEDE2000**：Sharma らが公表している公式テストデータ 34 組（CIE 142-2001 の実装確認用）。公表値は小数 4 桁なので、丸めの幅（±0.00005）以内で一致とし、基準と試料を入れ替えても同じ値になることも確かめています（68 件）
 - **CIE76・CIE94（graphic arts / textiles）・CMC（2:1 / 1:1）・CIEDE2000（kL = 1 / 2）**：Python の colour-science で求めた値と、乱数で作った 300 組 × 7 式で照合しています（2,100 件、最大の差 4.6×10⁻¹⁴）
 - **フロップインデックス**：手計算できる代表点 3 件
 - **中間色**：求めた点の ΔE の比が指定した比になっているかを、乱数 500 組 × 4 式 × 比 3 種で確かめています（最大の差 6.9×10⁻¹⁵。CMC の式が不連続になる点に当たった 1 件は除外）
+- **英語版**：画面とスクリプトの日本語の文すべてに訳があり、作った英語版のページが日本語版と食い違わず、英語版に日本語が残らず、差し込む値の印（{0} など）が訳と一致する（9 件）
 
 参照値は `python tests/make_reference.py` で作り直せます（colour-science が必要）。
 

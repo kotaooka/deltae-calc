@@ -7,6 +7,13 @@ NAME = ["色差計算機"]
 SUBTITLE = ["色を引き継いだときの色差の累積と、", "2色の中間色を図で確かめる"]
 CHIPS = [["CIE76 / CIE94", "CMC", "CIEDE2000"], ["5角度", "フロップインデックス", "中間色"]]
 FIG_W = 430
+EN = "--en" in sys.argv
+if EN:
+    sys.argv.remove("--en")
+    OUT = "og-en.png"
+    NAME = ["Color", "Difference", "(ΔE) Calculator"]
+    SUBTITLE = ["See how color differences build up", "and find the midpoint of two colors"]
+    CHIPS = [["CIE76 / CIE94", "CMC", "CIEDE2000"], ["5 angles", "Flop index", "Midpoint"]]
 
 
 def arrow(d, p0, p1, color, w, head):

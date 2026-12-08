@@ -43,16 +43,20 @@ def route_fonts(page):
 # ---- ここまで共通 ----
 
 
-def open_page(browser, url, **ctx):
+# 字体の読み込みを確かめる文字（日本語版・英語版）
+FONT_TEXT = {"": ("範囲を貼り付け", "測定値"), "en-": ("paste a range", "Measured values")}
+
+
+def open_page(browser, url, pre="", **ctx):
     c = browser.new_context(service_workers="block", **ctx)
     p = c.new_page()
     route_fonts(p)
     p.goto(url)
     p.wait_for_load_state("networkidle")
-    ok = p.evaluate("""async () => { await document.fonts.ready;
-        return [document.fonts.check("15px 'BIZ UDPGothic'", "範囲を貼り付け"),
-                document.fonts.check("700 28px 'BIZ UDPGothic'", "測定値"),
-                document.fonts.check("500 15px 'IBM Plex Mono'", "0.85")]; }""")
+    ok = p.evaluate("""async ([a, b]) => { await document.fonts.ready;
+        return [document.fonts.check("15px 'BIZ UDPGothic'", a),
+                document.fonts.check("700 28px 'BIZ UDPGothic'", b),
+                document.fonts.check("500 15px 'IBM Plex Mono'", "0.85")]; }""", list(FONT_TEXT[pre]))
     assert all(ok), f"フォント未読込: {ok}"
     return c, p
 
@@ -76,44 +80,48 @@ def shot(p, selector, name, pad=0):
         el.screenshot(path=str(OUT / name))
 
 
-
-with sync_playwright() as pw:
-    OUT.mkdir(parents=True, exist_ok=True)
-    b = pw.chromium.launch()
-
-    c, p = open_page(b, URL, viewport={"width": 1180, "height": 900}, color_scheme="light")
+def take(b, url, pre):
+    """日本語版（pre=""）と英語版（pre="en-"）で同じ画面を撮る。ファイル名の頭に pre を付ける"""
+    c, p = open_page(b, url, pre, viewport={"width": 1180, "height": 900}, color_scheme="light")
     p.evaluate("window.scrollTo(0,0)")
     settle(p)
-    p.screenshot(path=str(OUT / "overview.png"), clip={"x": 0, "y": 0, "width": 1180, "height": 900})
-    shot(p, "section[aria-label='計算条件']", "conditions.png", pad=12)
-    shot(p, "section[aria-label='測定値']", "input-diff.png", pad=12)
-    shot(p, "section[aria-label='判定']", "judge.png", pad=12)
-    shot(p, "#accMulti", "angles.png", pad=12)
-    shot(p, "#p-acc section[aria-label='詳細']", "detail.png", pad=12)
+    p.screenshot(path=str(OUT / f"{pre}overview.png"), clip={"x": 0, "y": 0, "width": 1180, "height": 900})
+    shot(p, "#secCond", f"{pre}conditions.png", pad=12)
+    shot(p, "#secAccIn", f"{pre}input-diff.png", pad=12)
+    shot(p, "#secJudge", f"{pre}judge.png", pad=12)
+    shot(p, "#accMulti", f"{pre}angles.png", pad=12)
+    shot(p, "#secDetail", f"{pre}detail.png", pad=12)
     p.click("#segAccMode button[data-v='all']")
-    shot(p, "#accIn", "input-abs.png", pad=10)
+    shot(p, "#accIn", f"{pre}input-abs.png", pad=10)
     p.click("#segAccMode button[data-v='anchor']")
     p.click("#nPlus")
     for col, v in ((9, "-0.6"), (11, "0.2")):
         sel = f"input[data-tab='acc'][data-r='0'][data-col='{col}']"
         p.fill(sel, v)
         p.dispatch_event(sel, "input")
-    shot(p, "section[aria-label='判定']", "judge4.png", pad=12)
+    shot(p, "#secJudge", f"{pre}judge4.png", pad=12)
     c.close()
 
-    c, p = open_page(b, URL + "#mid", viewport={"width": 1180, "height": 900}, color_scheme="light")
+    c, p = open_page(b, url + "#mid", pre, viewport={"width": 1180, "height": 900}, color_scheme="light")
     p.click("#segGeom button[data-v='single']")
-    shot(p, "#p-mid section[aria-label='2色の測定値']", "mid-input.png", pad=12)
-    shot(p, "#p-mid section[aria-label='中間色の結果']", "mid.png", pad=12)
+    shot(p, "#secMidIn", f"{pre}mid-input.png", pad=12)
+    shot(p, "#secMidRes", f"{pre}mid.png", pad=12)
     c.close()
 
-    c, p = open_page(b, URL, viewport={"width": 390, "height": 844}, device_scale_factor=2,
+    c, p = open_page(b, url, pre, viewport={"width": 390, "height": 844}, device_scale_factor=2,
                      is_mobile=True, has_touch=True, color_scheme="dark")
     p.evaluate("""() => { const el = document.getElementById('accBanner');
         const h = document.querySelector('header.top').getBoundingClientRect().height;
         window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - h - 12); }""")
     settle(p)
-    p.screenshot(path=str(OUT / "mobile.png"))
+    p.screenshot(path=str(OUT / f"{pre}mobile.png"))
     c.close()
+
+
+with sync_playwright() as pw:
+    OUT.mkdir(parents=True, exist_ok=True)
+    b = pw.chromium.launch()
+    take(b, URL, "")
+    take(b, URL.replace("index.html", "en/index.html"), "en-")
     b.close()
-print("docs/screenshots/*.png を書き出した")
+print("docs/screenshots/*.png（英語版は en-*.png）を書き出した")
