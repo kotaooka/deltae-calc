@@ -5,16 +5,24 @@
 ## ファイル構成
 
 ```
-index.html             本体（計算・描画をすべて含む。外部依存は Google Fonts のみ）
+index.html             本体（計算・描画をすべて含む。外部依存は Google Fonts のみ）。日本語版
+en/index.html          英語版。tools/make-en.js が index.html と i18n/en.json から作る（手で直さない）
+i18n/en.json           英語の訳（日本語の文 → 英語の文の辞書）
+js/i18n.js             画面の文を <html lang> に合わせて訳す I18N.t()。{0} などに値を差し込む
+js/i18n-en.js          英語の辞書（window.I18N_EN）。tools/make-en.js が作る（手で直さない）
+README.en.md           英語の README
 manifest.webmanifest   PWA の設定
 sw.js                  Service Worker（オフライン用のキャッシュ）
 icons/                 アプリのアイコン
-og.png                 SNS 共有用の画像（1200×630。tools/make_og.py で作る）
+og.png / og-en.png     SNS 共有用の画像（1200×630。tools/make_og.py で作る。英語は --en）
 docs/screenshots/      README 用のスクリーンショット
 docs/development.md    この文書
 tools/make_icons.py    icons/ を作り直すスクリプト
 tools/make_og.py       og.png を作り直すスクリプト
-tools/screenshots.py   docs/screenshots/ を撮り直すスクリプト
+tools/screenshots.py   docs/screenshots/ を撮り直すスクリプト（英語版の en-*.png も撮る）
+tools/make-en.js       英語版を作るスクリプト
+tools/i18n-scan.js     index.html のスクリプトの文字列を集める（英語版のテストで使う）
+tools/check-en.js      日本語版と英語版の画面の動きをブラウザで比べる（Playwright）
 tests/                 計算の照合テスト（test.js）、Sharma らの公式テストデータ（sharma.js）、colour-science の参照値（reference.json / make_reference.py）
 .github/workflows/     push のたびに照合テストを実行する設定
 ```
@@ -24,6 +32,15 @@ tests/                 計算の照合テスト（test.js）、Sharma らの公�
 1. `index.html` などを編集します
 2. 計算部分を変えたら `node tests/test.js` で照合します
 3. `main` に push すると GitHub Pages に反映されます
+
+## 英語版
+
+- 画面の文を変えたら、`i18n/en.json` に訳を足して `node tools/make-en.js` を実行する。訳が無い文があると、一覧を出して終了コード 1 で止まる
+- スクリプトの画面の文は `tr('日本語の文')` で囲む（`tr` は `I18N.t`）。値は `tr('{0}試料（A〜{1}）', n, x)` のように `{0}` で差し込む（テンプレート文字列に日本語を直接書かない）
+- 英語は数値と単位の間を空け（`50 %`）、生成のときに改行しない空白（U+00A0）に置き換える
+- `node tests/test.js` が、訳の漏れ・使っていない訳・生成したファイルの食い違い・英語版に残った日本語・`{0}` の不一致を確かめる
+- 画面の動作は `node tools/check-en.js`（Playwright）で確かめる。日本語版と英語版に同じ操作（色差式・測定条件・入力の形・試料の数・不正な入力・中間色）をして数値が一致すること、英語版に日本語が残らないこと、コピーする文、言語のリンク、入力の保存が両方で共通なこと
+- 入力の保存（`deltae-calc-v3`）と表示切替の保存は日本語版と共通
 
 ## テスト
 
@@ -68,7 +85,7 @@ python tests/make_reference.py  # 参照値 tests/reference.json を作り直す
 ```
 pip install playwright && python -m playwright install chromium
 npm pack @fontsource/biz-udpgothic @fontsource/ibm-plex-mono  → 展開した 2 つのフォルダを 1 つのフォルダ（FONT_DIR）に置く
-python tools/screenshots.py FONT_DIR
+python tools/screenshots.py FONT_DIR   （英語版の en-*.png も撮る）
 ```
 
 - 画面と同じ字体（BIZ UDPGothic・IBM Plex Mono）で撮るため、Google Fonts への要求を FONT_DIR のフォントで返し、読み込めたことを確かめてから撮る（読めていなければ止まる）
@@ -83,6 +100,7 @@ python tools/screenshots.py FONT_DIR
 
 ```
 python tools/make_og.py [TTF のフォルダ]   （省略時は C:\Windows\Fonts と ~/.fonts を探す）
+python tools/make_og.py --en               （og-en.png）
 ```
 
 - 直すのは上の「ツールごとに変えるところ」（名前・説明・札・右の図）だけ。下の共通部分は qc-workbench-new-tool の `references/images.md`（見本は cpk-calc）と同じに保つ

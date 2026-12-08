@@ -81,6 +81,50 @@ for (let i = 0; i < 500; i++) {
   }
 }
 
+// 英語版（en/index.html と js/i18n-en.js は tools/make-en.js が作る）
+const EN = require('../tools/make-en.js');
+const { scan } = require('../tools/i18n-scan.js');
+const DICT = JSON.parse(fs.readFileSync(path.join(root, 'i18n', 'en.json'), 'utf8'));
+const built = EN.build();
+const onDisk = f => { try { return fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n'); } catch (e) { return null; } };
+const visible = h => h.replace(/<!--[\s\S]*?-->|<style[\s\S]*?<\/style>|<script(?! type="application\/ld\+json")[\s\S]*?<\/script>/g, '');
+const lits = scan();
+const enCheck = (name, fn) => { let msg = ''; try { msg = fn() || ''; } catch (e) { msg = e.message; } check('英語版', !msg, `${name}: ${msg}`); };
+enCheck('index.html の文に全部訳がある', () => built.missing.length ? JSON.stringify(built.missing) : '');
+enCheck('en/index.html が作り直されている', () => onDisk('en/index.html') === built.html ? '' : 'node tools/make-en.js を実行する');
+enCheck('js/i18n-en.js が作り直されている', () => onDisk('js/i18n-en.js') === built.js ? '' : 'node tools/make-en.js を実行する');
+enCheck('en/index.html に日本語が残っていない（言語のリンクを除く）', () => {
+  const left = visible(built.html).replace('>日本語</a>', '></a>').split('\n').filter(l => EN.JA.test(l));
+  return left.length ? JSON.stringify(left) : '';
+});
+enCheck('JS のテンプレート文字列に日本語を直接書かない', () => lits.templates.length ? JSON.stringify(lits.templates.map(t => t.text)) : '');
+enCheck('JS の日本語の文に全部訳がある', () => {
+  const miss = [...new Set(lits.strings.filter(s => EN.JA.test(s.text) && !(s.text in DICT)).map(s => s.text))];
+  return miss.length ? JSON.stringify(miss) : '';
+});
+enCheck('使っていない訳が無い', () => {
+  const used = new Set([...built.used, ...lits.strings.map(s => s.text)]);
+  const extra = Object.keys(DICT).filter(k => !used.has(k));
+  return extra.length ? JSON.stringify(extra) : '';
+});
+enCheck('訳に日本語が混ざらず、{0} などの差し込みが原文と同じ', () => {
+  const ph = s => (s.match(/\{\d+\}/g) || []).sort().join();
+  const bad = Object.entries(DICT).filter(([k, v]) => EN.JA.test(v) || ph(v) !== ph(k)).map(([k]) => k);
+  return bad.length ? JSON.stringify(bad) : '';
+});
+enCheck('t() が訳と差し込みを返す', () => {
+  const run = (lang, dict) => {
+    const g = { document: { documentElement: { lang } }, I18N_EN: dict };
+    vm.createContext(g);
+    vm.runInContext(fs.readFileSync(path.join(root, 'js', 'i18n.js'), 'utf8').replace(/typeof window !== 'undefined' \? window : globalThis/, 'this'), g);
+    return g.I18N.t;
+  };
+  const en = run('en', DICT), ja = run('ja', DICT);
+  const got = [en('{0}試料（A〜{1}）', 3, 'C'), en('CIE76'), ja('{0}試料（A〜{1}）', 3, 'C')];
+  const want = ['3 samples (A–C)', 'CIE76', '3試料（A〜C）'];
+  return JSON.stringify(got) === JSON.stringify(want) ? '' : JSON.stringify(got);
+});
+
 console.log(Object.entries(counts).map(([k, v]) => `${k}:${v}`).join('  '));
 console.log(`colour-science（${ref.generator}）との最大差: ` +
   Object.entries(maxDiff).map(([k, v]) => `${k} ${v.toExponential(1)}`).join(', '));

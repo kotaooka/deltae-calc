@@ -1,0 +1,5 @@
+fonts/
+node_modules/
+__pycache__/
+CLAUDE.local.md
+check-web-out/
