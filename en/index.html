@@ -205,6 +205,8 @@ svg .t-num{font-family:var(--f-num)}
 .labv small{font-size:.72rem;color:var(--ink2)}
 .labv b{font-size:1.3rem;font-weight:600}
 details summary{cursor:pointer;font-weight:700}
+#accIn:empty{height:250.7px}
+#accTol:empty{height:202.5px}
 .foot{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:6px;max-width:82ch}
 .foot a{color:var(--accent)}
 .notes{margin-bottom:12px}
@@ -226,8 +228,8 @@ details summary{cursor:pointer;font-weight:700}
       <span class="acts"><a class="btn lang" href="../" hreflang="ja" lang="ja">日本語</a><button class="btn theme" id="themeBtn" type="button" aria-label="Switch the display theme">Theme: Auto</button></span>
     </div>
     <nav class="tabs" role="tablist" aria-label="Calculation type">
-      <button role="tab" id="tab-acc" aria-controls="p-acc" data-tab="acc">Cumulative color difference</button>
-      <button role="tab" id="tab-mid" aria-controls="p-mid" data-tab="mid">Midpoint color</button>
+      <button role="tab" id="tab-acc" aria-controls="p-acc" data-tab="acc" aria-selected="true">Cumulative color difference</button>
+      <button role="tab" id="tab-mid" aria-controls="p-mid" data-tab="mid" aria-selected="false">Midpoint color</button>
     </nav>
   </div>
 </header>
@@ -237,25 +239,25 @@ details summary{cursor:pointer;font-weight:700}
     <div class="controls">
       <div class="ctl"><span class="lbl">Color difference formula</span>
         <div class="seg" id="segFormula" role="group" aria-label="Color difference formula">
-          <button type="button" data-v="de76">CIE76</button>
-          <button type="button" data-v="de94">CIE94</button>
-          <button type="button" data-v="cmc">CMC</button>
-          <button type="button" data-v="de00">CIEDE2000</button>
+          <button type="button" data-v="de76" aria-pressed="false">CIE76</button>
+          <button type="button" data-v="de94" aria-pressed="false">CIE94</button>
+          <button type="button" data-v="cmc" aria-pressed="false">CMC</button>
+          <button type="button" data-v="de00" aria-pressed="true">CIEDE2000</button>
         </div>
       </div>
       <div class="ctl"><span class="lbl">Measurement condition</span>
         <div class="seg" id="segGeom" role="group" aria-label="Measurement condition">
-          <button type="button" data-v="single">Single condition</button>
-          <button type="button" data-v="multi">5 angles</button>
+          <button type="button" data-v="single" aria-pressed="false">Single condition</button>
+          <button type="button" data-v="multi" aria-pressed="true">5 angles</button>
         </div>
       </div>
-      <div class="ctl" id="p94"><span class="lbl">CIE94 application</span>
+      <div class="ctl" id="p94" hidden><span class="lbl">CIE94 application</span>
         <select id="sel94" aria-label="CIE94 application">
           <option value="graphic">Graphic arts / general (kL=1, K1=0.045, K2=0.015)</option>
           <option value="textile">Textiles (kL=2, K1=0.048, K2=0.014)</option>
         </select>
       </div>
-      <div class="ctl" id="pcmc"><span class="lbl">CMC factors l:c</span>
+      <div class="ctl" id="pcmc" hidden><span class="lbl">CMC factors l:c</span>
         <div class="params">
           <label>l <input id="cmcL" inputmode="decimal" value="2"></label>
           <label>c <input id="cmcC" inputmode="decimal" value="1"></label>
@@ -268,7 +270,7 @@ details summary{cursor:pointer;font-weight:700}
           <label>kH <input id="kH" inputmode="decimal" value="1"></label>
         </div>
       </div>
-      <div class="ctl" id="pSingle"><span class="lbl">Name of the single condition</span>
+      <div class="ctl" id="pSingle" hidden><span class="lbl">Name of the single condition</span>
         <input class="tlabel" id="singleLabel" value="SCI" aria-label="Name of the single condition" style="width:8em">
       </div>
     </div>
@@ -282,22 +284,22 @@ details summary{cursor:pointer;font-weight:700}
       <p class="lede">When a color is passed on from sample A → B → C …, this shows the color difference of each step and how the difference from A builds up.</p>
       <div class="controls">
         <div class="ctl"><span class="lbl">Number of samples</span>
-          <div class="stepper"><button type="button" id="nMinus" aria-label="Remove a sample">−</button><output id="nOut" aria-live="polite"></output><button type="button" id="nPlus" aria-label="Add a sample">+</button></div>
+          <div class="stepper"><button type="button" id="nMinus" aria-label="Remove a sample">−</button><output id="nOut" aria-live="polite">3 samples (A–C)</output><button type="button" id="nPlus" aria-label="Add a sample">+</button></div>
         </div>
         <div class="ctl"><span class="lbl">Data you have</span>
           <div class="seg" id="segAccMode" role="group" aria-label="Data you have">
-            <button type="button" data-v="none" title="Only the ΔL* Δa* Δb* of each step">Differences only</button>
-            <button type="button" data-v="anchor" title="The difference of each step and the L*a*b* of one sample">Differences + 1 absolute</button>
-            <button type="button" data-v="all" title="The L*a*b* of every sample">All absolute</button>
+            <button type="button" data-v="none" title="Only the ΔL* Δa* Δb* of each step" aria-pressed="false">Differences only</button>
+            <button type="button" data-v="anchor" title="The difference of each step and the L*a*b* of one sample" aria-pressed="true">Differences + 1 absolute</button>
+            <button type="button" data-v="all" title="The L*a*b* of every sample" aria-pressed="false">All absolute</button>
           </div>
         </div>
         <div class="ctl" id="anchorCtl"><span class="lbl">Sample with absolute values</span>
-          <select id="selAnchor" aria-label="Sample with absolute values"></select>
+          <select id="selAnchor" aria-label="Sample with absolute values"><option value="0" selected>A</option><option value="1">B</option><option value="2">C</option></select>
         </div>
       </div>
       <div class="scroll"><table class="tin" id="accIn"></table></div>
-      <p class="note" id="accInNote"></p>
-      <p class="note" id="accSample"></p>
+      <p class="note" id="accInNote">Enter differences as later sample − earlier sample (the same direction as colorimeter readouts).</p>
+      <p class="note" id="accSample">Note: the values shown are a made-up sample for trying the tool (a silver metallic paint).</p>
     </section>
 
     <section class="panel" aria-label="Tolerance">
@@ -355,15 +357,15 @@ details summary{cursor:pointer;font-weight:700}
   </div>
 
   <!-- ===== 中間色 ===== -->
-  <div class="tabpanel" id="p-mid" role="tabpanel" aria-labelledby="tab-mid">
+  <div class="tabpanel" id="p-mid" role="tabpanel" aria-labelledby="tab-mid" hidden>
     <section id="secMidIn" class="panel" aria-label="Measured values of the two colors">
       <div class="head"><h2>Measured values of the two colors</h2><span class="note">You can paste a range from Excel into the top-left cell</span></div>
       <p class="lede">Finds the color M between color A and color B. It searches the line joining A and B for the point where the color differences from M to A and to B, in the selected formula, are in the given ratio.</p>
       <div class="controls">
         <div class="ctl"><span class="lbl">Data you have</span>
           <div class="seg" id="segMidMode" role="group" aria-label="Data you have">
-            <button type="button" data-v="all">A and B absolute</button>
-            <button type="button" data-v="anchor">A absolute + difference (B − A)</button>
+            <button type="button" data-v="all" aria-pressed="true">A and B absolute</button>
+            <button type="button" data-v="anchor" aria-pressed="false">A absolute + difference (B − A)</button>
           </div>
         </div>
         <div class="ctl"><span class="lbl">Position of M (share of the color difference from A)</span>

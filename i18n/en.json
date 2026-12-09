@@ -184,5 +184,7 @@
   "コピーしました": "Copied",
   "自動でコピーできませんでした。下の枠を選択してコピーしてください。": "Could not copy automatically. Select the text in the box below and copy it.",
   "中間色（{0}、Aからの割合{1}%）": "Midpoint color ({0}, {1} % from A)",
-  "新しい版を取り込みました。開き直すと反映されます": "A new version was downloaded. Reopen the page to use it"
+  "新しい版を取り込みました。開き直すと反映されます": "A new version was downloaded. Reopen the page to use it",
+  "3試料（A〜C）": "3 samples (A–C)",
+  "※ 表示中の値は動作確認用の架空のサンプルです（シルバーメタリックを想定）。": "Note: the values shown are a made-up sample for trying the tool (a silver metallic paint)."
 }

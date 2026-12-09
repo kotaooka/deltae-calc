@@ -204,6 +204,8 @@ svg .t-num{font-family:var(--f-num)}
 .labv small{font-size:.72rem;color:var(--ink2)}
 .labv b{font-size:1.3rem;font-weight:600}
 details summary{cursor:pointer;font-weight:700}
+#accIn:empty{height:250.7px}
+#accTol:empty{height:202.5px}
 .foot{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:6px;max-width:82ch}
 .foot a{color:var(--accent)}
 .notes{margin-bottom:12px}
@@ -225,8 +227,8 @@ details summary{cursor:pointer;font-weight:700}
       <span class="acts"><a class="btn lang" href="en/" hreflang="en" lang="en">English</a><button class="btn theme" id="themeBtn" type="button" aria-label="表示テーマを切り替え">表示：自動</button></span>
     </div>
     <nav class="tabs" role="tablist" aria-label="計算の種類">
-      <button role="tab" id="tab-acc" aria-controls="p-acc" data-tab="acc">色差の累積</button>
-      <button role="tab" id="tab-mid" aria-controls="p-mid" data-tab="mid">中間色</button>
+      <button role="tab" id="tab-acc" aria-controls="p-acc" data-tab="acc" aria-selected="true">色差の累積</button>
+      <button role="tab" id="tab-mid" aria-controls="p-mid" data-tab="mid" aria-selected="false">中間色</button>
     </nav>
   </div>
 </header>
@@ -236,25 +238,25 @@ details summary{cursor:pointer;font-weight:700}
     <div class="controls">
       <div class="ctl"><span class="lbl">色差式</span>
         <div class="seg" id="segFormula" role="group" aria-label="色差式">
-          <button type="button" data-v="de76">CIE76</button>
-          <button type="button" data-v="de94">CIE94</button>
-          <button type="button" data-v="cmc">CMC</button>
-          <button type="button" data-v="de00">CIEDE2000</button>
+          <button type="button" data-v="de76" aria-pressed="false">CIE76</button>
+          <button type="button" data-v="de94" aria-pressed="false">CIE94</button>
+          <button type="button" data-v="cmc" aria-pressed="false">CMC</button>
+          <button type="button" data-v="de00" aria-pressed="true">CIEDE2000</button>
         </div>
       </div>
       <div class="ctl"><span class="lbl">測定条件</span>
         <div class="seg" id="segGeom" role="group" aria-label="測定条件">
-          <button type="button" data-v="single">単一条件</button>
-          <button type="button" data-v="multi">5角度</button>
+          <button type="button" data-v="single" aria-pressed="false">単一条件</button>
+          <button type="button" data-v="multi" aria-pressed="true">5角度</button>
         </div>
       </div>
-      <div class="ctl" id="p94"><span class="lbl">CIE94用途</span>
+      <div class="ctl" id="p94" hidden><span class="lbl">CIE94用途</span>
         <select id="sel94" aria-label="CIE94用途">
           <option value="graphic">塗装・一般（kL=1, K1=0.045, K2=0.015）</option>
           <option value="textile">繊維（kL=2, K1=0.048, K2=0.014）</option>
         </select>
       </div>
-      <div class="ctl" id="pcmc"><span class="lbl">CMC係数l:c</span>
+      <div class="ctl" id="pcmc" hidden><span class="lbl">CMC係数l:c</span>
         <div class="params">
           <label>l <input id="cmcL" inputmode="decimal" value="2"></label>
           <label>c <input id="cmcC" inputmode="decimal" value="1"></label>
@@ -267,7 +269,7 @@ details summary{cursor:pointer;font-weight:700}
           <label>kH <input id="kH" inputmode="decimal" value="1"></label>
         </div>
       </div>
-      <div class="ctl" id="pSingle"><span class="lbl">単一条件の名称</span>
+      <div class="ctl" id="pSingle" hidden><span class="lbl">単一条件の名称</span>
         <input class="tlabel" id="singleLabel" value="SCI" aria-label="単一条件の名称" style="width:8em">
       </div>
     </div>
@@ -281,22 +283,22 @@ details summary{cursor:pointer;font-weight:700}
       <p class="lede">試料A → B → C … と色を引き継いだとき、各段の色差と、Aから見た色差がどう積み上がるかを示します。</p>
       <div class="controls">
         <div class="ctl"><span class="lbl">試料の数</span>
-          <div class="stepper"><button type="button" id="nMinus" aria-label="試料を減らす">−</button><output id="nOut" aria-live="polite"></output><button type="button" id="nPlus" aria-label="試料を増やす">＋</button></div>
+          <div class="stepper"><button type="button" id="nMinus" aria-label="試料を減らす">−</button><output id="nOut" aria-live="polite">3試料（A〜C）</output><button type="button" id="nPlus" aria-label="試料を増やす">＋</button></div>
         </div>
         <div class="ctl"><span class="lbl">手元のデータ</span>
           <div class="seg" id="segAccMode" role="group" aria-label="手元のデータ">
-            <button type="button" data-v="none" title="各段の差ΔL*Δa*Δb* だけ">差のみ</button>
-            <button type="button" data-v="anchor" title="各段の差と、どれか1試料のL*a*b*">差＋1試料の絶対値</button>
-            <button type="button" data-v="all" title="すべての試料のL*a*b*">全試料の絶対値</button>
+            <button type="button" data-v="none" title="各段の差ΔL*Δa*Δb* だけ" aria-pressed="false">差のみ</button>
+            <button type="button" data-v="anchor" title="各段の差と、どれか1試料のL*a*b*" aria-pressed="true">差＋1試料の絶対値</button>
+            <button type="button" data-v="all" title="すべての試料のL*a*b*" aria-pressed="false">全試料の絶対値</button>
           </div>
         </div>
         <div class="ctl" id="anchorCtl"><span class="lbl">絶対値がある試料</span>
-          <select id="selAnchor" aria-label="絶対値がある試料"></select>
+          <select id="selAnchor" aria-label="絶対値がある試料"><option value="0" selected>A</option><option value="1">B</option><option value="2">C</option></select>
         </div>
       </div>
       <div class="scroll"><table class="tin" id="accIn"></table></div>
-      <p class="note" id="accInNote"></p>
-      <p class="note" id="accSample"></p>
+      <p class="note" id="accInNote">差は「後の試料 − 前の試料」（測色計の表示と同じ向き）で入れてください。</p>
+      <p class="note" id="accSample">※ 表示中の値は動作確認用の架空のサンプルです（シルバーメタリックを想定）。</p>
     </section>
 
     <section class="panel" aria-label="許容差">
@@ -354,15 +356,15 @@ details summary{cursor:pointer;font-weight:700}
   </div>
 
   <!-- ===== 中間色 ===== -->
-  <div class="tabpanel" id="p-mid" role="tabpanel" aria-labelledby="tab-mid">
+  <div class="tabpanel" id="p-mid" role="tabpanel" aria-labelledby="tab-mid" hidden>
     <section id="secMidIn" class="panel" aria-label="2色の測定値">
       <div class="head"><h2>2色の測定値</h2><span class="note">Excelの範囲を左上のセルに貼り付けできます</span></div>
       <p class="lede">色Aと色Bの中間の色Mを求めます。選んだ色差式で、MからAとBへの色差が指定の比になる点を、AとBを結ぶ線上で探します。</p>
       <div class="controls">
         <div class="ctl"><span class="lbl">手元のデータ</span>
           <div class="seg" id="segMidMode" role="group" aria-label="手元のデータ">
-            <button type="button" data-v="all">A・Bの絶対値</button>
-            <button type="button" data-v="anchor">Aの絶対値＋差（B − A）</button>
+            <button type="button" data-v="all" aria-pressed="true">A・Bの絶対値</button>
+            <button type="button" data-v="anchor" aria-pressed="false">Aの絶対値＋差（B − A）</button>
           </div>
         </div>
         <div class="ctl"><span class="lbl">Mの位置（Aからの色差の割合）</span>
