@@ -12,6 +12,7 @@ js/i18n.js             画面の文を <html lang> に合わせて訳す I18N.t(
 js/i18n-en.js          英語の辞書（window.I18N_EN）。tools/make-en.js が作る（手で直さない）
 README.en.md           英語の README
 manifest.webmanifest   PWA の設定
+en/manifest.webmanifest 英語版の PWA の設定。tools/make-en.js が manifest.webmanifest と i18n/en.json から作る（手で直さない）
 sw.js                  Service Worker（オフライン用のキャッシュ）
 icons/                 アプリのアイコン
 og.png / og-en.png     SNS 共有用の画像（1200×630。tools/make_og.py で作る。英語は --en）

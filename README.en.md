@@ -179,13 +179,13 @@ The color difference formulas, and how the midpoint color and the flop index are
 
 ## Verification
 
-On every push, GitHub Actions runs `node tests/test.js` and compares the results with the following external values (all 8,180 tests match).
+On every push, GitHub Actions runs `node tests/test.js` and compares the results with the following external values (all 8,181 tests match).
 
 - **CIEDE2000**: the 34 official test pairs published by Sharma et al. (for checking implementations of CIE 142-2001). The published values have 4 decimals, so a match means within the rounding range (±0.00005). Swapping reference and sample gives the same value too (68 tests)
 - **CIE76, CIE94 (graphic arts / textiles), CMC (2:1 / 1:1), CIEDE2000 (kL = 1 / 2)**: compared with values from the Python package colour-science for 300 random pairs × 7 formulas (2,100 tests, largest difference 4.6×10⁻¹⁴)
 - **Flop index**: 3 representative points that can be checked by hand
 - **Midpoint color**: checks that the ratio of ΔE at the found point equals the given ratio, for 500 random pairs × 4 formulas × 3 ratios (largest difference 6.9×10⁻¹⁵, excluding 1 case that hit a point where the CMC formula is discontinuous)
-- **English version**: every Japanese string on the page and in the script has a translation, the generated English page is in sync with the Japanese page, no Japanese is left in the English page, and the placeholders ({0} and so on) match (9 tests)
+- **English version**: every Japanese string on the page and in the script has a translation, the generated English page is in sync with the Japanese page, no Japanese is left in the English page, the placeholders ({0} and so on) match, and the English app manifest is in English (10 tests)
 
 The reference values can be regenerated with `python tests/make_reference.py` (requires colour-science).
 

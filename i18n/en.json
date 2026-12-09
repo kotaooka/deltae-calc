@@ -1,4 +1,5 @@
 {
+  "試料 A → B → C … と色を引き継いだときの色差の累積と、2色の中間色を計算する。CIE76 / CIE94 / CMC / CIEDE2000、単一条件 / 5角度、フロップインデックスに対応": "Calculates how color differences accumulate when a color is passed on from sample A → B → C …, and the midpoint color of two colors. Supports CIE76 / CIE94 / CMC / CIEDE2000, single condition / 5 angles, and the flop index",
   "試料A → B → C … と色を引き継いだときの色差の累積と、2色の中間色を計算する。CIE76 / CIE94 / CMC / CIEDE2000、単一条件 / 5角度、フロップインデックスに対応": "Calculates how color differences accumulate when a color is passed on from sample A → B → C …, and the midpoint color of two colors. Supports CIE76 / CIE94 / CMC / CIEDE2000, single condition / 5 angles, and the flop index",
   "色差（ΔE）計算ツール｜CIEDE2000・CMC・累積と中間色": "Delta E Calculator | CIEDE2000, CMC, Cumulative ΔE, Midpoint",
   "色差計算機：色差の累積と中間色。CIE76・CIE94・CMC・CIEDE2000、5角度、フロップインデックス": "Color Difference (ΔE) Calculator: cumulative color difference and midpoint color. CIE76, CIE94, CMC, CIEDE2000, 5 angles, flop index",
