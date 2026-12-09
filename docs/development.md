@@ -24,6 +24,7 @@ tools/screenshots.py   docs/screenshots/ を撮り直すスクリプト（英語
 tools/make-en.js       英語版を作るスクリプト
 tools/i18n-scan.js     index.html のスクリプトの文字列を集める（英語版のテストで使う）
 tools/check-en.js      日本語版と英語版の画面の動きをブラウザで比べる（Playwright）
+tools/check-cls.js     開いた直後の画面のずれ（CLS）の確認（Playwright）
 tests/                 計算の照合テスト（test.js）、Sharma らの公式テストデータ（sharma.js）、colour-science の参照値（reference.json / make_reference.py）
 .github/workflows/     push のたびに照合テストを実行する設定
 ```
@@ -42,6 +43,13 @@ tests/                 計算の照合テスト（test.js）、Sharma らの公�
 - `node tests/test.js` が、訳の漏れ・使っていない訳・生成したファイルの食い違い・英語版に残った日本語・`{0}` の不一致を確かめる
 - 画面の動作は `node tools/check-en.js`（Playwright）で確かめる。日本語版と英語版に同じ操作（色差式・測定条件・入力の形・試料の数・不正な入力・中間色）をして数値が一致すること、英語版に日本語が残らないこと、コピーする文、言語のリンク、入力の保存が両方で共通なこと
 - 入力の保存（`deltae-calc-v3`）と表示切替の保存は日本語版と共通
+
+## 開いた直後の画面のずれ（CLS）
+
+- 画面の切り替え（タブ・色差式・測定条件・手元のデータの選択、それに合わせて出し入れする欄）の初期状態は、既定の条件（index.html の `DEFAULT`）に合わせて HTML に書いてある。`DEFAULT` や `syncControls` を変えたら HTML の `hidden`・`aria-pressed`・`aria-selected` も合わせる
+- 試料の数・絶対値がある試料の選択肢・測定値の表の下の 2 つの注記も、既定の条件での中身を HTML に書いてあり、スクリプトが同じ形で置き換える（英語は `i18n/en.json` に訳を足す）
+- 測定値（`#accIn`）と許容差（`#accTol`）の表は、空のあいだ既定の条件（5角度・3試料）での高さを CSS で取っておく。表の行や大きさを変えたら、この高さも合わせる
+- `node tools/check-cls.js`（Playwright）で、スクリプトを 400 ms 遅らせて配り、日英 × 390・1280px の CLS が 0.02 以下であることと、HTML に書いた初期状態・中身・表の高さがスクリプトの結果と同じであることを確かめる
 
 ## テスト
 
