@@ -1,6 +1,6 @@
 {
   "name": "Color Difference (ΔE) Calculator",
-  "short_name": "Color Difference (ΔE) Calculator",
+  "short_name": "ΔE",
   "description": "Calculates how color differences accumulate when a color is passed on from sample A → B → C …, and the midpoint color of two colors. Supports CIE76 / CIE94 / CMC / CIEDE2000, single condition / 5 angles, and the flop index",
   "lang": "en",
   "id": "./",

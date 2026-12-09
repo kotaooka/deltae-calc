@@ -1,4 +1,4 @@
-const VERSION = 'v2.3.2';
+const VERSION = 'v2.3.3';
 const APP_CACHE = `deltae-calc-${VERSION}`;
 const FONT_CACHE = 'deltae-calc-fonts';
 
