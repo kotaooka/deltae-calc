@@ -164,6 +164,7 @@ window.I18N_EN = {
   "許容差 {0}・{1} {2}": "Tolerance {0} · {1} {2}",
   "許容差{0}": "Tolerance {0}",
   "許容差の配分：各段の許容差の合計{0} ＝ {1}が、{2}の許容差{3}を超えています。各段とも合格でも、同じ向きにずれると最終的にNGになり得ます。": "Tolerance allocation: the step tolerances add up to {0} = {1}, which is more than the {2} tolerance of {3}. Even if every step passes, deviations in the same direction can make the final result fail.",
+  "試料 A → B → C … と色を引き継いだときの色差の累積と、2色の中間色を計算する。CIE76 / CIE94 / CMC / CIEDE2000、単一条件 / 5角度、フロップインデックスに対応": "Calculates how color differences accumulate when a color is passed on from sample A → B → C …, and the midpoint color of two colors. Supports CIE76 / CIE94 / CMC / CIEDE2000, single condition / 5 angles, and the flop index",
   "試料A → B → C … と色を引き継いだとき、各段の色差と、Aから見た色差がどう積み上がるかを示します。": "When a color is passed on from sample A → B → C …, this shows the color difference of each step and how the difference from A builds up.",
   "試料A → B → C … と色を引き継いだときの色差の累積と、2色の中間色を計算する。CIE76 / CIE94 / CMC / CIEDE2000、単一条件 / 5角度、フロップインデックスに対応": "Calculates how color differences accumulate when a color is passed on from sample A → B → C …, and the midpoint color of two colors. Supports CIE76 / CIE94 / CMC / CIEDE2000, single condition / 5 angles, and the flop index",
   "試料が2つなので段は1つです。試料を増やすと、段ごとの色差がどう積み上がるかを表示します。": "With two samples there is only one step. Add samples to see how the step color differences build up.",

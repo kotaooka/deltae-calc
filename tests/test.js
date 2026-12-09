@@ -93,6 +93,13 @@ const enCheck = (name, fn) => { let msg = ''; try { msg = fn() || ''; } catch (e
 enCheck('index.html の文に全部訳がある', () => built.missing.length ? JSON.stringify(built.missing) : '');
 enCheck('en/index.html が作り直されている', () => onDisk('en/index.html') === built.html ? '' : 'node tools/make-en.js を実行する');
 enCheck('js/i18n-en.js が作り直されている', () => onDisk('js/i18n-en.js') === built.js ? '' : 'node tools/make-en.js を実行する');
+enCheck('en/manifest.webmanifest が作り直されていて、英語で英語版を開く', () => {
+  if (typeof built.manifest !== 'string' || onDisk('en/manifest.webmanifest') !== built.manifest) return 'node tools/make-en.js を実行する';
+  const m = JSON.parse(built.manifest);
+  if (m.lang !== 'en') return 'lang が en でない: ' + m.lang;
+  if (EN.JA.test(m.name + m.short_name + m.description)) return '名前・説明に日本語が残っている: ' + m.name + ' / ' + m.short_name + ' / ' + m.description;
+  return built.html.includes('<link rel="manifest" href="manifest.webmanifest">') ? '' : '英語版が en/manifest.webmanifest を指していない';
+});
 enCheck('en/index.html に日本語が残っていない（言語のリンクを除く）', () => {
   const left = visible(built.html).replace('>日本語</a>', '></a>').split('\n').filter(l => EN.JA.test(l));
   return left.length ? JSON.stringify(left) : '';

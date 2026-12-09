@@ -1,4 +1,4 @@
-const VERSION = 'v2.3.0';
+const VERSION = 'v2.3.1';
 const APP_CACHE = `deltae-calc-${VERSION}`;
 const FONT_CACHE = 'deltae-calc-fonts';
 
@@ -10,6 +10,7 @@ const ASSETS = [
   './js/i18n.js',
   './js/i18n-en.js',
   './manifest.webmanifest',
+  './en/manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

@@ -29,7 +29,7 @@
 <meta name="apple-mobile-web-app-title" content="色差計算機">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=IBM+Plex+Mono:wght@500&display=optional">
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "WebApplication", "name": "色差計算機", "description": "試料A → B → C … と色を引き継いだときの色差の累積と、2色の中間色を計算する。CIE76 / CIE94 / CMC / CIEDE2000、単一条件 / 5角度、フロップインデックスに対応", "url": "https://kotaooka.github.io/deltae-calc/", "inLanguage": "ja", "applicationCategory": "BusinessApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "JPY"}}
 </script>
@@ -70,6 +70,7 @@ body{text-autospace:normal;margin:0;background:var(--bg);color:var(--ink);font-f
 
 /* 上部ヘッダー（QC Workbench のツール共通） */
 header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+@media (max-width:599px){header.top{position:static}}
 .top-in{max-width:1120px;margin:0 auto;padding-inline:16px;padding-block:12px 0}
 .brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .brand h1{font-size:1.15rem;margin:0;letter-spacing:.02em}
