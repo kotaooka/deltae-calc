@@ -54,6 +54,8 @@ def open_page(browser, url, pre="", **ctx):
     p.goto(url)
     p.wait_for_load_state("networkidle")
     ok = p.evaluate("""async ([a, b]) => { await document.fonts.ready;
+        await document.fonts.load("15px 'BIZ UDPGothic'", a);
+        await document.fonts.load("700 28px 'BIZ UDPGothic'", b);
         return [document.fonts.check("15px 'BIZ UDPGothic'", a),
                 document.fonts.check("700 28px 'BIZ UDPGothic'", b),
                 document.fonts.check("500 15px 'IBM Plex Mono'", "0.85")]; }""", list(FONT_TEXT[pre]))
